@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ornamental Maximal — Glass &amp; Klimt</title>
+    <style>
+      :root {
+        --paper: #fcfbf9;
+        --paper-warm: #faf8f4;
+        --ink: #1a3050;
+        --ink-soft: #2d4565;
+        --blue: #1e4d7a;
+        --blue-light: #3d6b9a;
+        --blue-pale: #e2eaf4;
+        --gold: #a67c00;
+        --gold-soft: #c9a227;
+        --gold-pale: #f8f4e8;
+        --gold-mosaic: #d4af37;
+        --coral: #b85c4a;
+        --green: #2d5a48;
+        --violet: #5c4a7a;
+        --lead: #1a3050;
+      }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; min-height: 100%; }
+      body {
+        font-family: Georgia, "Times New Roman", Times, serif;
+        color: var(--ink);
+        background: var(--paper);
+        overflow-x: hidden;
+      }
+
+      /* ── Full-page ornamental border: vines, dots, continuous frame ── */
+      .frame {
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 0 28px 56px;
+        position: relative;
+      }
+
+      .frame::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+        /* Outer lead border */
+        border: 3px solid var(--blue);
+        margin: 12px;
+        border-radius: 4px;
+        box-shadow: inset 0 0 0 1px var(--gold-soft);
+      }
+
+      .frame::after {
+        content: "";
+        position: fixed;
+        inset: 24px;
+        pointer-events: none;
+        z-index: 0;
+        background:
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cg fill='none' stroke='%23c9a227' stroke-width='0.6' opacity='0.5'%3E%3Ccircle cx='40' cy='40' r='2'/%3E%3Ccircle cx='10' cy='10' r='1.5'/%3E%3Ccircle cx='70' cy='15' r='1'/%3E%3Ccircle cx='15' cy='65' r='1.5'/%3E%3Ccircle cx='65' cy='70' r='1'/%3E%3C/g%3E%3C/svg%3E");
+        background-size: 80px 80px;
+        opacity: 0.7;
+      }
+
+      .page { position: relative; z-index: 1; }
+
+      /* Corner flourishes: denser vines + flowers */
+      .corner {
+        position: fixed;
+        width: 160px;
+        height: 160px;
+        pointer-events: none;
+        z-index: 1;
+      }
+      .corner-tl { top: 16px; left: 16px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath fill='none' stroke='%231e4d7a' stroke-width='1.5' d='M20 140 Q20 20 140 20'/%3E%3Cpath fill='none' stroke='%231e4d7a' stroke-width='1' d='M35 130 Q35 35 130 35'/%3E%3Cpath fill='none' stroke='%23c9a227' stroke-width='0.8' d='M50 120 Q50 50 120 50'/%3E%3Cellipse fill='%231e4d7a' cx='28' cy='28' rx='4' ry='3'/%3E%3Cellipse fill='%23c9a227' cx='45' cy='45' rx='2.5' ry='2'/%3E%3Ccircle fill='%231e4d7a' cx='70' cy='25' r='2'/%3E%3Ccircle fill='%231e4d7a' cx='25' cy='70' r='2'/%3E%3C/svg%3E") no-repeat; }
+      .corner-tr { top: 16px; right: 16px; left: auto; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath fill='none' stroke='%231e4d7a' stroke-width='1.5' d='M140 20 Q20 20 20 140'/%3E%3Cpath fill='none' stroke='%231e4d7a' stroke-width='1' d='M130 35 Q35 35 35 130'/%3E%3Cpath fill='none' stroke='%23c9a227' stroke-width='0.8' d='M120 50 Q50 50 50 120'/%3E%3Cellipse fill='%231e4d7a' cx='132' cy='28' rx='4' ry='3'/%3E%3Cellipse fill='%23c9a227' cx='115' cy='45' rx='2.5' ry='2'/%3E%3Ccircle fill='%231e4d7a' cx='90' cy='25' r='2'/%3E%3Ccircle fill='%231e4d7a' cx='135' cy='70' r='2'/%3E%3C/svg%3E") no-repeat; }
+      .corner-bl { bottom: 16px; left: 16px; top: auto; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath fill='none' stroke='%231e4d7a' stroke-width='1.5' d='M20 20 Q140 20 140 140'/%3E%3Cpath fill='none' stroke='%231e4d7a' stroke-width='1' d='M35 35 Q130 35 130 130'/%3E%3Cpath fill='none' stroke='%23c9a227' stroke-width='0.8' d='M50 50 Q120 50 120 120'/%3E%3Cellipse fill='%231e4d7a' cx='28' cy='132' rx='4' ry='3'/%3E%3Cellipse fill='%23c9a227' cx='45' cy='115' rx='2.5' ry='2'/%3E%3Ccircle fill='%231e4d7a' cx='25' cy='90' r='2'/%3E%3Ccircle fill='%231e4d7a' cx='70' cy='135' r='2'/%3E%3C/svg%3E") no-repeat; }
+      .corner-br { bottom: 16px; right: 16px; left: auto; top: auto; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath fill='none' stroke='%231e4d7a' stroke-width='1.5' d='M140 140 Q20 140 20 20'/%3E%3Cpath fill='none' stroke='%231e4d7a' stroke-width='1' d='M130 130 Q35 130 35 35'/%3E%3Cpath fill='none' stroke='%23c9a227' stroke-width='0.8' d='M120 120 Q50 120 50 50'/%3E%3Cellipse fill='%231e4d7a' cx='132' cy='132' rx='4' ry='3'/%3E%3Cellipse fill='%23c9a227' cx='115' cy='115' rx='2.5' ry='2'/%3E%3Ccircle fill='%231e4d7a' cx='135' cy='90' r='2'/%3E%3Ccircle fill='%231e4d7a' cx='90' cy='135' r='2'/%3E%3C/svg%3E") no-repeat; }
+
+      /* ── Nav: double border, gold inner, dense ───────────────────── */
+      .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 22px;
+        margin-bottom: 36px;
+        border: 3px solid var(--blue);
+        border-radius: 999px;
+        background: var(--paper);
+        box-shadow:
+          0 3px 0 var(--blue-pale),
+          inset 0 0 0 1px var(--gold-soft);
+        position: relative;
+      }
+      .nav::before {
+        content: "";
+        position: absolute;
+        inset: 6px;
+        border: 1px solid var(--gold-soft);
+        border-radius: 999px;
+        opacity: 0.5;
+        pointer-events: none;
+      }
+      .nav-logo {
+        font-size: 13px;
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: var(--blue);
+        font-weight: 700;
+      }
+      .nav-links { display: flex; gap: 4px; }
+      .nav-links a {
+        padding: 8px 16px;
+        border-radius: 999px;
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+        text-decoration: none;
+        border: 1px solid var(--blue);
+        background: var(--paper);
+        transition: background 0.2s, color 0.2s;
+      }
+      .nav-links a:hover {
+        background: var(--blue-pale);
+        color: var(--blue);
+      }
+
+      /* ── Hero: rose-window style, concentric rings, central halo ───── */
+      .hero {
+        text-align: center;
+        padding: 48px 32px 56px;
+        margin-bottom: 28px;
+        border: 3px solid var(--blue);
+        border-radius: 28px;
+        background: var(--paper-warm);
+        position: relative;
+        overflow: hidden;
+      }
+      .hero::before {
+        content: "";
+        position: absolute;
+        inset: 16px;
+        border: 2px solid var(--blue-light);
+        border-radius: 20px;
+        opacity: 0.6;
+        pointer-events: none;
+      }
+      .hero::after {
+        content: "";
+        position: absolute;
+        inset: 28px;
+        border: 1px solid var(--gold-soft);
+        border-radius: 16px;
+        opacity: 0.7;
+        pointer-events: none;
+      }
+      .hero-title {
+        margin: 0 0 10px;
+        font-size: clamp(34px, 5.5vw, 52px);
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--ink);
+        position: relative;
+        z-index: 1;
+      }
+      .hero-sub {
+        margin: 0 0 24px;
+        font-size: 14px;
+        letter-spacing: 0.32em;
+        text-transform: uppercase;
+        color: var(--blue);
+      }
+      .hero-cap {
+        display: inline-block;
+        margin-top: 20px;
+        padding: 8px 20px;
+        border: 2px solid var(--blue);
+        border-radius: 999px;
+        font-size: 11px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--blue);
+        box-shadow: inset 0 0 0 1px var(--gold-pale);
+      }
+      .hero-dots {
+        margin-top: 20px;
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+      }
+      .hero-dots span {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--blue);
+      }
+      .hero-dots span:nth-child(2) { background: var(--gold-soft); }
+      .hero-dots span:nth-child(3) { background: var(--coral); }
+
+      /* ── Main: Klimt mosaic background (repeating circles) ────────── */
+      .main {
+        border: 3px solid var(--blue);
+        border-radius: 24px;
+        padding: 32px 32px 40px;
+        background: var(--paper);
+        position: relative;
+        overflow: hidden;
+      }
+      .main::before {
+        content: "";
+        position: absolute;
+        inset: 12px;
+        border: 2px solid var(--gold-soft);
+        border-radius: 18px;
+        opacity: 0.65;
+        pointer-events: none;
+      }
+      .main::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image:
+          radial-gradient(circle at 20% 30%, rgba(201, 162, 39, 0.08) 0%, transparent 25%),
+          radial-gradient(circle at 80% 70%, rgba(30, 77, 122, 0.06) 0%, transparent 25%),
+          radial-gradient(circle at 50% 50%, rgba(184, 92, 74, 0.04) 0%, transparent 30%);
+        pointer-events: none;
+      }
+      .main-inner { position: relative; z-index: 1; }
+
+      .section-head {
+        font-size: 11px;
+        letter-spacing: 0.32em;
+        text-transform: uppercase;
+        color: var(--blue);
+        margin-bottom: 16px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid var(--blue-pale);
+        position: relative;
+      }
+      .section-head::after {
+        content: "";
+        position: absolute;
+        bottom: -2px;
+        left: 0;
+        width: 60px;
+        height: 2px;
+        background: var(--gold-soft);
+      }
+
+      /* Illuminated intro: drop cap + gold frame ─────────────────────── */
+      .intro-wrap {
+        border: 2px solid var(--blue);
+        border-radius: 16px;
+        padding: 24px 26px;
+        background: linear-gradient(135deg, var(--gold-pale) 0%, var(--paper) 50%);
+        position: relative;
+      }
+      .intro-wrap::before {
+        content: "";
+        position: absolute;
+        inset: 8px;
+        border: 1px solid var(--gold-soft);
+        border-radius: 10px;
+        opacity: 0.6;
+        pointer-events: none;
+      }
+      .intro {
+        font-size: 15px;
+        line-height: 1.9;
+        color: var(--ink-soft);
+        position: relative;
+        z-index: 1;
+      }
+      .intro .drop {
+        float: left;
+        font-size: 3.6em;
+        line-height: 0.85;
+        color: var(--blue);
+        margin: 0 10px 0 0;
+        font-weight: 700;
+        padding: 4px 6px;
+        border: 1px solid var(--gold-soft);
+        border-radius: 6px;
+        background: var(--gold-pale);
+      }
+
+      /* Tendril: multiple lines, floral feel ───────────────────────── */
+      .tendril {
+        margin: 36px 0;
+        position: relative;
+        height: 24px;
+      }
+      .tendril::before,
+      .tendril::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, var(--blue) 10%, var(--blue-light) 50%, var(--blue) 90%, transparent);
+        border-radius: 999px;
+      }
+      .tendril::before { top: 0; opacity: 0.8; }
+      .tendril::after { bottom: 0; opacity: 0.4; height: 1px; }
+      .tendril-dot {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--gold-soft);
+        border: 1px solid var(--blue);
+      }
+
+      /* Cards: glass segments (lead lines inside), mosaic fill ───────── */
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+        margin-top: 28px;
+      }
+      @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+
+      .card {
+        border: 3px solid var(--blue);
+        border-radius: 18px;
+        padding: 20px;
+        background: var(--paper);
+        position: relative;
+        overflow: hidden;
+      }
+      .card::before {
+        content: "";
+        position: absolute;
+        inset: 8px;
+        border: 1px solid var(--blue-light);
+        border-radius: 12px;
+        opacity: 0.5;
+        pointer-events: none;
+      }
+      .card::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 40%;
+        background: linear-gradient(180deg, var(--blue-pale) 0%, transparent 100%);
+        pointer-events: none;
+      }
+      .card.geo::after { background: linear-gradient(135deg, var(--gold-pale) 0%, transparent 60%); }
+      .card.organic::after { background: linear-gradient(225deg, rgba(45, 90, 72, 0.08) 0%, transparent 60%); }
+      .card-k {
+        font-size: 10px;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: var(--gold-soft);
+        margin-bottom: 8px;
+        position: relative;
+        z-index: 1;
+      }
+      .card h3 {
+        margin: 0 0 10px;
+        font-size: 17px;
+        letter-spacing: 0.04em;
+        color: var(--ink);
+        position: relative;
+        z-index: 1;
+      }
+      .card p {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.75;
+        color: var(--ink-soft);
+        position: relative;
+        z-index: 1;
+      }
+
+      /* Featured: triptych with quatrefoil + stained segments ────────── */
+      .triptych {
+        display: grid;
+        grid-template-columns: 1.2fr 1fr 1fr;
+        gap: 16px;
+        margin-top: 24px;
+      }
+      @media (max-width: 780px) { .triptych { grid-template-columns: 1fr; } }
+
+      .panel {
+        border: 3px solid var(--blue);
+        border-radius: 20px;
+        min-height: 220px;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        position: relative;
+        overflow: hidden;
+      }
+      .panel::before {
+        content: "";
+        position: absolute;
+        inset: 10px;
+        border: 1px solid var(--gold-soft);
+        border-radius: 14px;
+        opacity: 0.5;
+        pointer-events: none;
+      }
+      .panel-rose {
+        background:
+          radial-gradient(circle at 50% 0%, var(--blue-pale) 0%, transparent 50%),
+          linear-gradient(180deg, var(--paper-warm) 0%, var(--paper) 100%);
+      }
+      .panel-gold {
+        background:
+          radial-gradient(circle at 50% 0%, var(--gold-pale) 0%, transparent 50%),
+          linear-gradient(180deg, var(--paper-warm) 0%, var(--paper) 100%);
+      }
+      .panel-floral {
+        background:
+          radial-gradient(circle at 50% 0%, rgba(45, 90, 72, 0.08) 0%, transparent 50%),
+          linear-gradient(180deg, var(--paper-warm) 0%, var(--paper) 100%);
+      }
+      .panel-medallion {
+        position: absolute;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 56px;
+        height: 56px;
+        border: 2px solid var(--blue);
+        border-radius: 50%;
+        box-shadow: inset 0 0 0 1px var(--gold-soft);
+      }
+      .panel-medallion::after {
+        content: "";
+        position: absolute;
+        inset: 8px;
+        border: 1px solid var(--gold-soft);
+        border-radius: 50%;
+      }
+      .panel-tag {
+        font-size: 10px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--blue);
+        margin-bottom: 8px;
+        position: relative;
+        z-index: 1;
+      }
+      .panel h3 {
+        margin: 0 0 6px;
+        font-size: 18px;
+        letter-spacing: 0.06em;
+        color: var(--ink);
+        position: relative;
+        z-index: 1;
+      }
+      .panel p {
+        margin: 0;
+        font-size: 12px;
+        color: var(--ink-soft);
+        position: relative;
+        z-index: 1;
+      }
+
+      /* ── Footer: full Klimt golden strip, dense border ─────────────── */
+      footer {
+        margin-top: 44px;
+        padding: 40px 28px;
+        border: 3px solid var(--blue);
+        border-radius: 24px 24px 0 0;
+        background: linear-gradient(180deg, var(--gold-pale) 0%, var(--paper-warm) 40%, var(--paper) 100%);
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+      }
+      footer::before {
+        content: "";
+        position: absolute;
+        inset: 12px;
+        border: 2px solid var(--gold-soft);
+        border-radius: 16px;
+        opacity: 0.6;
+        pointer-events: none;
+      }
+      footer::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(circle at 30% 20%, rgba(201, 162, 39, 0.12) 0%, transparent 40%),
+          radial-gradient(circle at 70% 80%, rgba(201, 162, 39, 0.08) 0%, transparent 40%);
+        pointer-events: none;
+      }
+      .footer-title {
+        margin: 0 0 8px;
+        font-size: clamp(26px, 4vw, 36px);
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--ink);
+        position: relative;
+        z-index: 1;
+      }
+      .footer-sub {
+        margin: 0 0 22px;
+        font-size: 12px;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: var(--blue);
+        position: relative;
+        z-index: 1;
+      }
+      .footer-cta {
+        display: inline-block;
+        padding: 14px 28px;
+        border: 2px solid var(--blue);
+        border-radius: 999px;
+        color: var(--blue);
+        font-size: 13px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        text-decoration: none;
+        transition: background 0.2s, color 0.2s;
+        box-shadow: inset 0 0 0 1px var(--gold-pale);
+        position: relative;
+        z-index: 1;
+      }
+      .footer-cta:hover {
+        background: var(--blue);
+        color: var(--paper);
+      }
+      .footer-meta {
+        margin-top: 24px;
+        font-size: 11px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+        position: relative;
+        z-index: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="corner corner-tl" aria-hidden="true"></div>
+    <div class="corner corner-tr" aria-hidden="true"></div>
+    <div class="corner corner-bl" aria-hidden="true"></div>
+    <div class="corner corner-br" aria-hidden="true"></div>
+
+    <div class="frame">
+      <div class="page">
+        <nav class="nav">
+          <span class="nav-logo">Ornamental Maximal</span>
+          <div class="nav-links">
+            <a href="#work">Work</a>
+            <a href="#about">About</a>
+            <a href="#contact">Contact</a>
+          </div>
+        </nav>
+
+        <header class="hero" id="about">
+          <h1 class="hero-title">Glass &amp; Gold</h1>
+          <p class="hero-sub">Stained Light · Klimt Mosaic</p>
+          <p class="hero-cap">Saluti da · Wish you were here</p>
+          <div class="hero-dots" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+        </header>
+
+        <main class="main">
+          <div class="main-inner">
+            <h2 class="section-head">Manuscript</h2>
+            <div class="intro-wrap">
+              <p class="intro">
+                <span class="drop">T</span>his page pushes the same ornamental idea further: more lead lines, more concentric frames, and a stronger Klimt presence. Gold appears in inner borders, mosaic-style dots, and the footer strip. The hero echoes a rose window; the cards suggest stained-glass segments; the whole layout stays light on a white ground but feels maximal and glass-painting-like.
+              </p>
+            </div>
+
+            <div class="tendril" aria-hidden="true">
+              <span class="tendril-dot"></span>
+            </div>
+
+            <h2 class="section-head">Panels</h2>
+            <div class="grid">
+              <article class="card">
+                <div class="card-k">Glass</div>
+                <h3>Leaded segments</h3>
+                <p>Multiple borders and inner rings suggest cathedral glass; blue and gold outline every block.</p>
+              </article>
+              <article class="card geo">
+                <div class="card-k">Klimt</div>
+                <h3>Golden mosaic</h3>
+                <p>Dense circles and frames evoke the Kiss and golden phase; ornament fills the margins.</p>
+              </article>
+              <article class="card organic">
+                <div class="card-k">Maximal</div>
+                <h3>No empty space</h3>
+                <p>Corners, tendrils, medallions and stripes keep the page rich and decorative throughout.</p>
+              </article>
+            </div>
+
+            <div class="tendril" aria-hidden="true">
+              <span class="tendril-dot"></span>
+            </div>
+
+            <h2 class="section-head" id="work">Featured</h2>
+            <div class="triptych">
+              <article class="panel panel-rose">
+                <div class="panel-medallion" aria-hidden="true"></div>
+                <span class="panel-tag">Rose window</span>
+                <h3>Central radiance</h3>
+                <p>Concentric rings and radial panels</p>
+              </article>
+              <article class="panel panel-gold">
+                <div class="panel-medallion" aria-hidden="true"></div>
+                <span class="panel-tag">Illuminated</span>
+                <h3>Golden border</h3>
+                <p>Floral corners and mosaic filigree</p>
+              </article>
+              <article class="panel panel-floral">
+                <div class="panel-medallion" aria-hidden="true"></div>
+                <span class="panel-tag">Starburst</span>
+                <h3>Light rays</h3>
+                <p>Trailing sparks and jewel segments</p>
+              </article>
+            </div>
+          </div>
+        </main>
+
+        <footer id="contact">
+          <h2 class="footer-title">Wish you were here</h2>
+          <p class="footer-sub">Città magica · Love is a dream</p>
+          <a class="footer-cta" href="mailto:hello@example.com">hello@example.com</a>
+          <p class="footer-meta">Ornamental Maximal · Glass &amp; Klimt · <span id="y"></span></p>
+        </footer>
+      </div>
+    </div>
+
+    <script>
+      var y = document.getElementById('y');
+      if (y) y.textContent = new Date().getFullYear();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mix Mode — Paper Playful (ink + Patapon/LocoRoco feel)</title>
+    <style>
+      :root {
+        /* Paper + ink palette */
+        --paper: #f4f0e8;
+        --paper2: #fbf8f2;
+        --ink: #1b2b57;
+        --ink2: rgba(27, 43, 87, 0.72);
+        --stroke: rgba(27, 43, 87, 0.22);
+        --shadow: rgba(17, 25, 55, 0.12);
+        --accent: #1b52d6;
+        --accent2: #295bff;
+
+        --panel: rgba(244, 240, 232, 0.76);
+        --panel2: rgba(244, 240, 232, 0.60);
+        --shine: rgba(255, 255, 255, 0.25);
+        --noiseOpacity: 0.10;
+      }
+
+      /* Night (inkier / darker) */
+      [data-theme="night"] {
+        --paper: #0b1020;
+        --paper2: #0f1731;
+        --ink: rgba(235, 242, 255, 0.94);
+        --ink2: rgba(235, 242, 255, 0.76);
+        --stroke: rgba(235, 242, 255, 0.18);
+        --shadow: rgba(0, 0, 0, 0.42);
+        --accent: #a9c4ff;
+        --accent2: #ffd38a;
+        --panel: rgba(255, 255, 255, 0.06);
+        --panel2: rgba(255, 255, 255, 0.05);
+        --shine: rgba(255, 255, 255, 0.20);
+        --noiseOpacity: 0.14;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(1200px 800px at 25% 20%, color-mix(in oklab, var(--accent) 10%, transparent), transparent 60%),
+          radial-gradient(1000px 700px at 75% 30%, color-mix(in oklab, var(--ink) 6%, transparent), transparent 58%),
+          linear-gradient(180deg, var(--paper2), var(--paper));
+        font-family: ui-serif, Georgia, "Times New Roman", Times, serif;
+        overflow-x: hidden;
+      }
+
+      /* layers */
+      canvas#fx {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        pointer-events: none;
+        z-index: 0;
+      }
+      .noise {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 1;
+        opacity: var(--noiseOpacity);
+        mix-blend-mode: multiply;
+        background-image:
+          url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="3" stitchTiles="stitch"/></filter><rect width="200" height="200" filter="url(%23n)" opacity="0.55"/></svg>');
+        background-size: 300px 300px;
+      }
+
+      .wrap {
+        position: relative;
+        z-index: 2;
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 34px 18px 130px;
+      }
+
+      /* playful printy header */
+      .top {
+        position: sticky;
+        top: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 14px 12px;
+        border-radius: 18px;
+        border: 1px solid var(--stroke);
+        background: var(--panel);
+        backdrop-filter: blur(12px);
+        box-shadow: 0 26px 120px var(--shadow);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-left: 6px;
+      }
+      .stamp {
+        width: 42px;
+        height: 42px;
+        border-radius: 16px;
+        border: 1px solid var(--stroke);
+        background:
+          radial-gradient(120px 80px at 25% 25%, rgba(255, 255, 255, 0.45), transparent 55%),
+          linear-gradient(135deg, color-mix(in oklab, var(--accent) 70%, white), color-mix(in oklab, var(--ink) 60%, white));
+        box-shadow: 0 10px 0 color-mix(in oklab, var(--shadow) 75%, transparent);
+        transform: rotate(-7deg);
+      }
+      .brandText {
+        display: grid;
+        gap: 2px;
+      }
+      .brandText .cap {
+        font-size: 12px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--ink2);
+      }
+      .brandText .title {
+        font-size: 16px;
+        letter-spacing: 0.10em;
+        text-transform: uppercase;
+      }
+
+      .right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-right: 6px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+
+      .cmd {
+        appearance: none;
+        border: 1px solid var(--stroke);
+        background: var(--panel2);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 10px 12px;
+        font-size: 12px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        cursor: pointer;
+        font-weight: 720;
+        user-select: none;
+        box-shadow: 0 10px 0 color-mix(in oklab, var(--shadow) 75%, transparent);
+        transform: translateY(0);
+        transition: transform 160ms cubic-bezier(0.2, 1.6, 0.4, 1), box-shadow 160ms cubic-bezier(0.2, 1.6, 0.4, 1);
+      }
+      .cmd:active {
+        transform: translateY(6px) scale(0.99);
+        box-shadow: 0 4px 0 color-mix(in oklab, var(--shadow) 75%, transparent);
+      }
+
+      @keyframes march {
+        0% {
+          transform: translateY(0) rotate(-2deg);
+        }
+        35% {
+          transform: translateY(-8px) rotate(2deg);
+        }
+        70% {
+          transform: translateY(0) rotate(-2deg);
+        }
+        100% {
+          transform: translateY(0) rotate(0);
+        }
+      }
+      .cmd.march {
+        animation: march 260ms cubic-bezier(0.2, 1.6, 0.4, 1);
+      }
+
+      /* Ornaments */
+      .orn {
+        width: 100%;
+        display: grid;
+        place-items: center;
+        margin: 14px 0 10px;
+        color: color-mix(in oklab, var(--ink) 75%, transparent);
+        opacity: 0.95;
+      }
+      .orn svg {
+        width: min(680px, 92vw);
+        height: 44px;
+      }
+
+      /* poster panel */
+      .poster {
+        border-radius: 26px;
+        border: 1px solid var(--stroke);
+        background: var(--panel);
+        box-shadow: 0 30px 160px var(--shadow);
+        padding: 18px;
+        overflow: hidden;
+        position: relative;
+      }
+      .poster::before {
+        content: "";
+        position: absolute;
+        inset: -60px;
+        background:
+          radial-gradient(520px 260px at 18% 18%, rgba(255, 255, 255, 0.35), transparent 58%),
+          radial-gradient(520px 320px at 70% 70%, color-mix(in oklab, var(--accent) 10%, transparent), transparent 62%);
+        filter: blur(20px);
+        opacity: 0.7;
+        z-index: 0;
+      }
+      .poster > * {
+        position: relative;
+        z-index: 1;
+      }
+
+      .subtitle {
+        margin: 0;
+        letter-spacing: 0.10em;
+        text-transform: uppercase;
+        color: var(--ink2);
+        font-size: 13px;
+      }
+      .big {
+        margin: 2px 0 4px;
+        font-size: clamp(40px, 6.6vw, 64px);
+        line-height: 0.98;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+
+      .cols {
+        margin-top: 14px;
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 14px;
+        align-items: start;
+      }
+      @media (max-width: 900px) {
+        .cols {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .box {
+        border-radius: 22px;
+        border: 1px solid var(--stroke);
+        background: rgba(255, 255, 255, 0.0);
+        padding: 14px;
+      }
+      .box h3 {
+        margin: 0 0 8px;
+        font-size: 14px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .box p {
+        margin: 0;
+        color: var(--ink2);
+        line-height: 1.6;
+        font-size: 14px;
+      }
+
+      .grid {
+        margin-top: 14px;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+      @media (max-width: 980px) {
+        .grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 640px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .card {
+        border-radius: 22px;
+        border: 1px solid var(--stroke);
+        background: var(--panel2);
+        padding: 14px;
+        box-shadow: 0 22px 110px var(--shadow);
+        position: relative;
+        overflow: hidden;
+        transform: translateY(0) scale(1);
+        transition: transform 220ms cubic-bezier(0.2, 1.6, 0.4, 1);
+        cursor: pointer;
+      }
+      .card:hover {
+        transform: translateY(-10px) scale(1.02);
+      }
+      .card::after {
+        content: "";
+        position: absolute;
+        inset: -40px;
+        background: linear-gradient(115deg, transparent 35%, var(--shine), transparent 65%);
+        transform: translateX(-55%) translateY(-10%) rotate(8deg);
+        opacity: 0;
+        transition: opacity 240ms ease, transform 550ms ease;
+      }
+      .card:hover::after {
+        opacity: 1;
+        transform: translateX(45%) translateY(10%) rotate(8deg);
+      }
+
+      .k {
+        font-size: 12px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: color-mix(in oklab, var(--ink2) 92%, transparent);
+        font-weight: 650;
+      }
+      .card h4 {
+        margin: 8px 0 6px;
+        font-size: 18px;
+        letter-spacing: -0.01em;
+      }
+      .card p {
+        margin: 0;
+        color: var(--ink2);
+        line-height: 1.5;
+        font-size: 13px;
+      }
+
+      /* Blob mascot: paper cutout / stamp vibe */
+      .blob {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        width: 110px;
+        height: 110px;
+        margin-left: -55px;
+        margin-top: -55px;
+        z-index: 2;
+        pointer-events: none;
+        filter: drop-shadow(0 18px 16px var(--shadow));
+      }
+      .blob .shape {
+        width: 100%;
+        height: 100%;
+        border-radius: 46% 54% 52% 48% / 45% 45% 55% 55%;
+        background:
+          radial-gradient(220px 150px at 25% 25%, rgba(255, 255, 255, 0.55), transparent 55%),
+          linear-gradient(135deg, color-mix(in oklab, var(--accent) 75%, white), color-mix(in oklab, var(--ink) 70%, white));
+        border: 1px solid color-mix(in oklab, var(--stroke) 85%, transparent);
+        position: relative;
+        overflow: hidden;
+      }
+      [data-theme="night"] .blob .shape {
+        background:
+          radial-gradient(220px 150px at 25% 25%, rgba(255, 255, 255, 0.22), transparent 55%),
+          linear-gradient(135deg, color-mix(in oklab, var(--accent) 55%, #0b1020), color-mix(in oklab, var(--accent2) 45%, #0b1020));
+      }
+      .blob .eyes {
+        position: absolute;
+        left: 50%;
+        top: 52%;
+        width: 64px;
+        height: 24px;
+        transform: translate(-50%, -40%);
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .eye {
+        width: 14px;
+        height: 14px;
+        border-radius: 999px;
+        background: rgba(20, 18, 26, 0.78);
+        box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.40);
+      }
+      [data-theme="night"] .eye {
+        background: rgba(8, 10, 18, 0.9);
+        box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.28);
+      }
+
+      .hint {
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        z-index: 4;
+        border-radius: 18px;
+        padding: 10px 12px;
+        background: var(--panel);
+        border: 1px solid var(--stroke);
+        backdrop-filter: blur(10px);
+        color: var(--ink2);
+        font-size: 12px;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .card,
+        .cmd {
+          transition: none !important;
+          animation: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body data-theme="day">
+    <canvas id="fx"></canvas>
+    <div class="noise" aria-hidden="true"></div>
+
+    <div class="blob" aria-hidden="true">
+      <div class="shape">
+        <div class="eyes">
+          <div class="eye"></div>
+          <div class="eye"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <header class="top">
+        <div class="brand">
+          <div class="stamp"></div>
+          <div class="brandText">
+            <div class="cap">Saluti da</div>
+            <div class="title">Your Portfolio</div>
+          </div>
+        </div>
+        <div class="right">
+          <button class="cmd" data-k="PATA" data-target="#about">PATA</button>
+          <button class="cmd" data-k="PON" data-target="#projects">PON</button>
+          <button class="cmd" data-k="DON" data-target="#contact">DON</button>
+          <button class="cmd" id="toggle" data-k="TOG">Toggle</button>
+        </div>
+      </header>
+
+      <div class="orn" aria-hidden="true">
+        <svg viewBox="0 0 800 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M50 30c60 0 60-18 120-18s60 18 120 18 60-18 120-18 60 18 120 18 60-18 120-18 60 18 120 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <path d="M110 30c18-14 36-18 58-18-14 18-14 18 0 36-22 0-40-4-58-18Z" fill="currentColor" opacity=".18"/>
+          <path d="M690 30c-18-14-36-18-58-18 14 18 14 18 0 36 22 0 40-4 58-18Z" fill="currentColor" opacity=".18"/>
+          <circle cx="400" cy="30" r="6" stroke="currentColor" stroke-width="2"/>
+          <circle cx="400" cy="30" r="2" fill="currentColor"/>
+        </svg>
+      </div>
+
+      <section id="about">
+        <div class="poster">
+          <p class="subtitle">Paper ink + playful feedback · Patapon/LocoRoco feel</p>
+          <h2 class="big">Torino</h2>
+          <p class="subtitle" style="margin-top: 6px">(Paper playful iteration — bounce + rhythm)</p>
+
+          <div class="cols">
+            <div class="box">
+              <h3>How to use</h3>
+              <p>
+                Move your mouse: ink trail. Click PATA/PON/DON: buttons march + tiny ticks. Toggle: day/night mood.
+                The blob follows you like a soft stamp.
+              </p>
+            </div>
+            <div class="box">
+              <h3>Why it works</h3>
+              <p>
+                Simple shapes + strict typography create clarity, while motion rules (spring + march) add game-feel.
+                The print texture keeps it crafted, not “fake-flat”.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="projects" style="margin-top: 16px">
+        <div class="grid">
+          <article class="card" data-pop>
+            <div class="k">Feedback</div>
+            <h4>Ink Trail</h4>
+            <p>Instant reaction: it draws where you move.</p>
+          </article>
+          <article class="card" data-pop>
+            <div class="k">Rhythm</div>
+            <h4>Command Nav</h4>
+            <p>Buttons behave like drum commands.</p>
+          </article>
+          <article class="card" data-pop>
+            <div class="k">Character</div>
+            <h4>Blob Stamp</h4>
+            <p>A guide that follows with springy inertia.</p>
+          </article>
+          <article class="card" data-pop>
+            <div class="k">Material</div>
+            <h4>Shine Sweep</h4>
+            <p>Light passes across cards like varnish.</p>
+          </article>
+          <article class="card" data-pop>
+            <div class="k">Cohesion</div>
+            <h4>Ornament System</h4>
+            <p>Repeating motifs keep maximal detail calm.</p>
+          </article>
+          <article class="card" data-pop>
+            <div class="k">Night</div>
+            <h4>Meteor Drift</h4>
+            <p>Night adds a faint floating dust layer.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="contact" style="margin-top: 16px">
+        <div class="poster">
+          <p class="subtitle">Contact</p>
+          <h3 style="margin: 6px 0 0; letter-spacing: 0.10em; text-transform: uppercase">Wish you were here</h3>
+          <p class="subtitle" style="margin-top: 10px">Email · links · socials</p>
+        </div>
+      </section>
+    </div>
+
+    <div class="hint">Paper Playful · ink trail · marching commands · blob stamp (audio on first click)</div>
+
+    <script>
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+      const rand = (min, max) => Math.random() * (max - min) + min;
+
+      const body = document.body;
+      const toggle = document.getElementById('toggle');
+
+      // Canvas: ink trail + night drift
+      const canvas = document.getElementById('fx');
+      const ctx = canvas.getContext('2d');
+      const s = {
+        w: 0,
+        h: 0,
+        last: null,
+        pressed: false,
+        parts: [],
+        t: 0,
+      };
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        s.w = canvas.width;
+        s.h = canvas.height;
+        seed();
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function seed() {
+        const n = Math.floor((s.w * s.h) / 62000);
+        s.parts = new Array(n).fill(0).map(() => ({
+          x: rand(0, s.w),
+          y: rand(0, s.h),
+          r: rand(0.6, 1.9),
+          vx: rand(-0.10, 0.10),
+          vy: rand(0.05, 0.18),
+          a: rand(0.03, 0.14),
+          warm: Math.random() < 0.14,
+        }));
+      }
+
+      window.addEventListener('pointerdown', () => (s.pressed = true));
+      window.addEventListener('pointerup', () => (s.pressed = false));
+      window.addEventListener('pointerleave', () => (s.last = null));
+
+      window.addEventListener('pointermove', (e) => {
+        if (!s.last) {
+          s.last = { x: e.clientX, y: e.clientY };
+          return;
+        }
+        const isNight = body.getAttribute('data-theme') === 'night';
+        const j = isNight ? 0.40 : 0.85;
+        const jx = (Math.random() - 0.5) * j;
+        const jy = (Math.random() - 0.5) * j;
+
+        ctx.beginPath();
+        ctx.moveTo(s.last.x, s.last.y);
+        ctx.lineTo(e.clientX + jx, e.clientY + jy);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = s.pressed ? (isNight ? 3.0 : 3.2) : (isNight ? 1.25 : 1.6);
+        ctx.strokeStyle = isNight
+          ? (s.pressed ? 'rgba(235,242,255,0.20)' : 'rgba(235,242,255,0.10)')
+          : (s.pressed ? 'rgba(27,43,87,0.24)' : 'rgba(27,43,87,0.12)');
+        ctx.stroke();
+        s.last = { x: e.clientX, y: e.clientY };
+      });
+
+      function fade() {
+        const isNight = body.getAttribute('data-theme') === 'night';
+        const a = isNight ? 0.010 : 0.018;
+        ctx.fillStyle = isNight ? `rgba(11, 16, 32, ${a})` : `rgba(244, 240, 232, ${a})`;
+        ctx.fillRect(0, 0, s.w, s.h);
+        requestAnimationFrame(fade);
+      }
+      fade();
+
+      function drift(t) {
+        s.t = t * 0.001;
+        if (body.getAttribute('data-theme') === 'night') {
+          for (const p of s.parts) {
+            p.x += p.vx;
+            p.y += p.vy;
+            if (p.y > s.h + 20) {
+              p.y = -20;
+              p.x = rand(0, s.w);
+            }
+            if (p.x < -20) p.x = s.w + 20;
+            if (p.x > s.w + 20) p.x = -20;
+
+            const tw = 0.65 + 0.35 * Math.sin(s.t * 0.9 + p.x * 0.01 + p.y * 0.02);
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r * tw, 0, Math.PI * 2);
+            ctx.fillStyle = p.warm
+              ? `rgba(255, 215, 160, ${p.a})`
+              : `rgba(180, 205, 255, ${p.a})`;
+            ctx.fill();
+          }
+        }
+        requestAnimationFrame(drift);
+      }
+      requestAnimationFrame(drift);
+
+      // Blob spring follow
+      const blob = document.querySelector('.blob');
+      const blobShape = document.querySelector('.blob .shape');
+      const blobPos = {
+        x: window.innerWidth * 0.65,
+        y: window.innerHeight * 0.55,
+        vx: 0,
+        vy: 0,
+        tx: window.innerWidth * 0.65,
+        ty: window.innerHeight * 0.55,
+      };
+      window.addEventListener('pointermove', (e) => {
+        blobPos.tx = e.clientX;
+        blobPos.ty = e.clientY;
+      });
+      function tick() {
+        const isNight = body.getAttribute('data-theme') === 'night';
+        const dx = blobPos.tx - blobPos.x;
+        const dy = blobPos.ty - blobPos.y;
+        // calmer at night
+        const k = isNight ? 0.045 : 0.060;
+        const damping = isNight ? 0.86 : 0.82;
+        blobPos.vx = (blobPos.vx + dx * k) * damping;
+        blobPos.vy = (blobPos.vy + dy * k) * damping;
+        blobPos.x += blobPos.vx;
+        blobPos.y += blobPos.vy;
+        const speed = Math.hypot(blobPos.vx, blobPos.vy);
+        const s2 = clamp(speed / 20, 0, 1);
+        const scaleX = 1 + s2 * (isNight ? 0.12 : 0.20);
+        const scaleY = 1 - s2 * (isNight ? 0.08 : 0.14);
+        const rot = clamp(blobPos.vx / 18, -0.22, 0.22);
+        blob.style.transform = `translate(${blobPos.x - 55}px, ${blobPos.y - 55}px)`;
+        blobShape.style.transform = `rotate(${rot}rad) scale(${scaleX}, ${scaleY})`;
+        requestAnimationFrame(tick);
+      }
+      tick();
+
+      // Command nav behavior (march + scroll)
+      document.querySelectorAll('.cmd[data-target]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          btn.classList.remove('march');
+          void btn.offsetWidth;
+          btn.classList.add('march');
+          document.querySelector(btn.dataset.target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+
+      // Toggle day/night
+      toggle.addEventListener('click', () => {
+        toggle.classList.remove('march');
+        void toggle.offsetWidth;
+        toggle.classList.add('march');
+        const isNight = body.getAttribute('data-theme') === 'night';
+        body.setAttribute('data-theme', isNight ? 'day' : 'night');
+      });
+
+      // Card pop
+      document.querySelectorAll('[data-pop]').forEach((card) => {
+        card.addEventListener('pointerdown', () => {
+          card.animate(
+            [
+              { transform: 'translateY(-10px) scale(1.02)' },
+              { transform: 'translateY(3px) scale(0.99)' },
+              { transform: 'translateY(-10px) scale(1.02)' },
+            ],
+            { duration: 240, easing: 'cubic-bezier(0.2,1.6,0.4,1)' }
+          );
+          blip(420, 0.03);
+        });
+      });
+
+      // Tiny rhythm ticks (optional, enabled after first click)
+      let audioOn = false;
+      let audioCtx = null;
+      window.addEventListener(
+        'pointerdown',
+        () => {
+          audioOn = true;
+        },
+        { once: true }
+      );
+
+      function blip(freq = 220, dur = 0.04) {
+        if (!audioOn) return;
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const t0 = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'triangle';
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(0.08, t0 + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start(t0);
+        o.stop(t0 + dur);
+      }
+
+      document.querySelectorAll('.cmd').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.k || '';
+          if (k === 'PATA') blip(240);
+          else if (k === 'PON') blip(320);
+          else if (k === 'DON') blip(180);
+          else blip(260);
+        });
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ornamental — Glass Painting &amp; Paper</title>
+    <style>
+      :root {
+        --paper: #fcfcfc;
+        --paper-warm: #faf9f7;
+        --ink: #1a3a5c;
+        --ink-soft: #2d4a6a;
+        --blue: #2560a0;
+        --blue-light: #4a7ab8;
+        --blue-pale: #e8eef6;
+        --gold: #b8860b;
+        --gold-soft: #c9a227;
+        --gold-pale: #f5f0e0;
+        --coral: #c45c4a;
+        --green: #3d6b52;
+        --lead: #1a3a5c;
+      }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; min-height: 100%; }
+      body {
+        font-family: Georgia, "Times New Roman", Times, serif;
+        color: var(--ink);
+        background: var(--paper);
+        overflow-x: hidden;
+      }
+
+      /* Full-page frame: white with a single blue “lead” outline */
+      .frame {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 0 24px 48px;
+        position: relative;
+      }
+
+      /* Ornamental border: blue linework on white, corner flourishes */
+      .frame::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+        background:
+          /* corner vines – top left */
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath fill='none' stroke='%232560a0' stroke-width='1.2' d='M20 100 Q20 20 100 20'/%3E%3Cpath fill='none' stroke='%232560a0' stroke-width='0.8' d='M35 95 Q35 35 95 35'/%3E%3Ccircle fill='%232560a0' cx='28' cy='28' r='2'/%3E%3Ccircle fill='%232560a0' cx='92' cy='92' r='1.5'/%3E%3C/svg%3E") no-repeat 0 0,
+          /* top right */
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath fill='none' stroke='%232560a0' stroke-width='1.2' d='M100 20 Q20 20 20 100'/%3E%3Cpath fill='none' stroke='%232560a0' stroke-width='0.8' d='M95 35 Q35 35 35 95'/%3E%3Ccircle fill='%232560a0' cx='92' cy='28' r='2'/%3E%3C/svg%3E") no-repeat 100% 0,
+          /* bottom left */
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath fill='none' stroke='%232560a0' stroke-width='1.2' d='M20 20 Q100 20 100 100'/%3E%3Cpath fill='none' stroke='%232560a0' stroke-width='0.8' d='M35 25 Q95 25 95 85'/%3E%3Ccircle fill='%232560a0' cx='28' cy='92' r='2'/%3E%3C/svg%3E") no-repeat 0 100%,
+          /* bottom right */
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath fill='none' stroke='%232560a0' stroke-width='1.2' d='M100 100 Q20 100 20 20'/%3E%3Cpath fill='none' stroke='%232560a0' stroke-width='0.8' d='M95 85 Q35 85 35 25'/%3E%3Ccircle fill='%232560a0' cx='92' cy='92' r='2'/%3E%3C/svg%3E") no-repeat 100% 100%;
+        background-size: 140px 140px;
+        opacity: 0.85;
+      }
+
+      .page { position: relative; z-index: 1; }
+
+      /* ── Nav: blue on white, pill with simple ornament ────────────── */
+      .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 20px;
+        margin-bottom: 32px;
+        border: 2px solid var(--blue);
+        border-radius: 999px;
+        background: var(--paper);
+        box-shadow: 0 2px 0 var(--blue-pale);
+      }
+      .nav-logo {
+        font-size: 13px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--blue);
+        font-weight: 600;
+      }
+      .nav-links { display: flex; gap: 6px; }
+      .nav-links a {
+        padding: 8px 14px;
+        border-radius: 999px;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+        text-decoration: none;
+        border: 1px solid transparent;
+        transition: border-color 0.2s, color 0.2s;
+      }
+      .nav-links a:hover {
+        border-color: var(--blue);
+        color: var(--blue);
+      }
+
+      /* ── Hero: central “stained glass” title block ────────────────── */
+      .hero {
+        text-align: center;
+        padding: 40px 24px 48px;
+        margin-bottom: 24px;
+        border: 2px solid var(--blue);
+        border-radius: 24px;
+        background:
+          linear-gradient(180deg, var(--paper-warm) 0%, var(--paper) 100%);
+        position: relative;
+        overflow: hidden;
+      }
+      .hero::before {
+        content: "";
+        position: absolute;
+        inset: 12px;
+        border: 1px solid var(--blue-light);
+        border-radius: 16px;
+        opacity: 0.5;
+        pointer-events: none;
+      }
+      .hero-title {
+        margin: 0 0 8px;
+        font-size: clamp(32px, 5vw, 48px);
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink);
+      }
+      .hero-sub {
+        margin: 0 0 20px;
+        font-size: 14px;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: var(--blue);
+      }
+      .hero-cap {
+        display: inline-block;
+        margin-top: 16px;
+        padding: 6px 16px;
+        border: 1px solid var(--blue);
+        border-radius: 999px;
+        font-size: 11px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--blue);
+      }
+
+      /* ── Main content: “manuscript” panel with gold inner frame ───── */
+      .main {
+        border: 2px solid var(--blue);
+        border-radius: 20px;
+        padding: 28px 28px 32px;
+        background: var(--paper);
+        position: relative;
+      }
+      .main::before {
+        content: "";
+        position: absolute;
+        inset: 10px;
+        border: 1px solid var(--gold-soft);
+        border-radius: 14px;
+        opacity: 0.6;
+        pointer-events: none;
+      }
+      .main-inner { position: relative; z-index: 1; }
+
+      .section-head {
+        font-size: 11px;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: var(--blue);
+        margin-bottom: 14px;
+        border-bottom: 1px solid var(--blue-pale);
+        padding-bottom: 8px;
+      }
+
+      .intro {
+        font-size: 15px;
+        line-height: 1.85;
+        color: var(--ink-soft);
+        max-width: 640px;
+      }
+      .intro .drop {
+        float: left;
+        font-size: 3.2em;
+        line-height: 0.9;
+        color: var(--blue);
+        margin-right: 8px;
+        font-weight: 600;
+      }
+
+      /* Grid of “glass” cards: blue outlines, light fill ────────────── */
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-top: 24px;
+      }
+      @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+
+      .card {
+        border: 2px solid var(--blue);
+        border-radius: 16px;
+        padding: 18px;
+        background: var(--paper);
+        position: relative;
+      }
+      .card::after {
+        content: "";
+        position: absolute;
+        inset: 6px;
+        border: 1px solid var(--blue-pale);
+        border-radius: 10px;
+        pointer-events: none;
+      }
+      .card-k {
+        font-size: 10px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--gold-soft);
+        margin-bottom: 6px;
+      }
+      .card h3 {
+        margin: 0 0 8px;
+        font-size: 16px;
+        letter-spacing: 0.04em;
+        color: var(--ink);
+      }
+      .card p {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.7;
+        color: var(--ink-soft);
+      }
+
+      /* Tendril divider (blue organic line) ─────────────────────────── */
+      .tendril {
+        margin: 32px 0;
+        height: 2px;
+        background: linear-gradient(90deg,
+          transparent,
+          var(--blue) 15%,
+          var(--blue-light) 50%,
+          var(--blue) 85%,
+          transparent);
+        border-radius: 999px;
+        opacity: 0.7;
+      }
+
+      /* Featured: triptych with quatrefoil feel ─────────────────────── */
+      .triptych {
+        display: grid;
+        grid-template-columns: 1.2fr 1fr 1fr;
+        gap: 14px;
+        margin-top: 20px;
+      }
+      @media (max-width: 780px) { .triptych { grid-template-columns: 1fr; } }
+
+      .panel {
+        border: 2px solid var(--blue);
+        border-radius: 18px;
+        min-height: 200px;
+        padding: 22px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        background: linear-gradient(180deg, var(--blue-pale) 0%, var(--paper) 40%);
+        position: relative;
+      }
+      .panel::before {
+        content: "";
+        position: absolute;
+        top: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 48px;
+        height: 48px;
+        border: 1.5px solid var(--blue);
+        border-radius: 50%;
+        opacity: 0.5;
+      }
+      .panel-tag {
+        font-size: 10px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--blue);
+        margin-bottom: 6px;
+      }
+      .panel h3 {
+        margin: 0 0 4px;
+        font-size: 17px;
+        letter-spacing: 0.06em;
+        color: var(--ink);
+      }
+      .panel p { margin: 0; font-size: 12px; color: var(--ink-soft); }
+
+      /* ── Footer: “wish you were here” strip, gold accent ─────────── */
+      footer {
+        margin-top: 40px;
+        padding: 32px 24px;
+        border: 2px solid var(--blue);
+        border-radius: 20px 20px 0 0;
+        background: linear-gradient(180deg, var(--gold-pale) 0%, var(--paper) 100%);
+        text-align: center;
+      }
+      .footer-title {
+        margin: 0 0 6px;
+        font-size: clamp(24px, 3.5vw, 32px);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--ink);
+      }
+      .footer-sub {
+        margin: 0 0 18px;
+        font-size: 12px;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: var(--blue);
+      }
+      .footer-cta {
+        display: inline-block;
+        padding: 12px 24px;
+        border: 2px solid var(--blue);
+        border-radius: 999px;
+        color: var(--blue);
+        font-size: 13px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        text-decoration: none;
+        transition: background 0.2s, color 0.2s;
+      }
+      .footer-cta:hover {
+        background: var(--blue);
+        color: var(--paper);
+      }
+      .footer-meta {
+        margin-top: 20px;
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frame">
+      <div class="page">
+        <nav class="nav">
+          <span class="nav-logo">Ornamental</span>
+          <div class="nav-links">
+            <a href="#work">Work</a>
+            <a href="#about">About</a>
+            <a href="#contact">Contact</a>
+          </div>
+        </nav>
+
+        <header class="hero" id="about">
+          <h1 class="hero-title">Glass Painting</h1>
+          <p class="hero-sub">Paper &amp; Blue</p>
+          <p class="hero-cap">Saluti da · Wish you were here</p>
+        </header>
+
+        <main class="main">
+          <div class="main-inner">
+            <h2 class="section-head">Manuscript</h2>
+            <p class="intro">
+              <span class="drop">T</span>his page is a single ornamental layout: white ground, blue linework, and a touch of gold. It takes from the Turin postcard (white and blue paper graphic), Klimt’s golden mosaics and whimsy, and the density of stained glass—keeping everything light, like the Lady in White.
+            </p>
+
+            <div class="tendril" aria-hidden="true"></div>
+
+            <h2 class="section-head">Panels</h2>
+            <div class="grid">
+              <article class="card">
+                <div class="card-k">Glass</div>
+                <h3>Leaded light</h3>
+                <p>Segments of colour and clear outlines, like a cathedral window in simple blue and white.</p>
+              </article>
+              <article class="card">
+                <div class="card-k">Klimt</div>
+                <h3>Golden whimsy</h3>
+                <p>Dense patterns and decorative borders, with a soft gold accent instead of heavy gilt.</p>
+              </article>
+              <article class="card">
+                <div class="card-k">Paper</div>
+                <h3>White &amp; blue</h3>
+                <p>Clean background and one strong blue for type and rules, so ornament stays light.</p>
+              </article>
+            </div>
+
+            <div class="tendril" aria-hidden="true"></div>
+
+            <h2 class="section-head" id="work">Featured</h2>
+            <div class="triptych">
+              <article class="panel">
+                <span class="panel-tag">Case study</span>
+                <h3>Rose window</h3>
+                <p>Central motif and radial panels</p>
+              </article>
+              <article class="panel">
+                <span class="panel-tag">Visual system</span>
+                <h3>Illuminated border</h3>
+                <p>Floral corners and gold filigree</p>
+              </article>
+              <article class="panel">
+                <span class="panel-tag">Motion</span>
+                <h3>Starburst</h3>
+                <p>Light rays and trailing sparks</p>
+              </article>
+            </div>
+          </div>
+        </main>
+
+        <footer id="contact">
+          <h2 class="footer-title">Wish you were here</h2>
+          <p class="footer-sub">Città magica</p>
+          <a class="footer-cta" href="mailto:hello@example.com">hello@example.com</a>
+          <p class="footer-meta">Ornamental · <span id="y"></span></p>
+        </footer>
+      </div>
+    </div>
+
+    <script>
+      var y = document.getElementById('y');
+      if (y) y.textContent = new Date().getFullYear();
+    </script>
+  </body>
+</html>

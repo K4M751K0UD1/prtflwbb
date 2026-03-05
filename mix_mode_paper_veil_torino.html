@@ -1,0 +1,2049 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mix Mode — Paper Veil Torino (warm ink + whimsical ornament)</title>
+    <style>
+      :root {
+        /* Paper + ink palette */
+        --paper: #f4f0e8;
+        --paper2: #fbf8f2;
+        --ink: #1b2b57;
+        --ink2: rgba(27, 43, 87, 0.72);
+        --stroke: rgba(27, 43, 87, 0.22);
+        --shadow: rgba(17, 25, 55, 0.12);
+        /* Veil-ish warmth hints + Torino blue ink */
+        --accent: #030fa1;
+        --accent2: #af204c; /* warm terracotta */
+        --accent3: #f8f008; /* warm gold */
+
+        /* More opaque panels so it feels printed, not glass */
+        --panel: rgba(244, 240, 232, 0.94);
+        --panel2: rgba(244, 240, 232, 0.86);
+        --shine: rgba(255, 255, 255, 0.18);
+        --noiseOpacity: 0.10;
+      }
+
+      /* Night — deep space / bioluminescent */
+      [data-theme="night"] {
+        --paper: #030810;
+        --paper2: #060c1a;
+        --ink: rgba(210, 235, 255, 0.96);
+        --ink2: rgba(160, 200, 255, 0.72);
+        --stroke: rgba(90, 150, 255, 0.22);
+        --shadow: rgba(0, 0, 20, 0.70);
+        --accent: #5ebaff;       /* electric sky blue */
+        --accent2: #ff7a3d;      /* hot orange */
+        --accent3: #ffc844;      /* amber gold */
+        --panel: rgba(18, 36, 90, 0.60);
+        --panel2: rgba(12, 26, 72, 0.52);
+        --shine: rgba(80, 190, 255, 0.26);
+        --noiseOpacity: 0.09;
+      }
+      body[data-theme="night"] {
+        background:
+          radial-gradient(1000px 700px at 18% 18%, rgba(40, 100, 255, 0.22), transparent 58%),
+          radial-gradient(800px 600px at 82% 28%, rgba(130, 40, 255, 0.18), transparent 58%),
+          radial-gradient(900px 700px at 52% 92%, rgba(0, 200, 220, 0.15), transparent 58%),
+          linear-gradient(180deg, #070d1e, #030810);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(980px 680px at 18% 18%, color-mix(in oklab, var(--accent) 10%, transparent), transparent 62%),
+          radial-gradient(900px 620px at 84% 22%, color-mix(in oklab, var(--accent2) 9%, transparent), transparent 62%),
+          radial-gradient(780px 520px at 60% 90%, color-mix(in oklab, var(--accent3) 9%, transparent), transparent 62%),
+          linear-gradient(180deg, var(--paper2), var(--paper));
+        font-family: ui-serif, Georgia, "Times New Roman", Times, serif;
+        overflow-x: hidden;
+      }
+
+      /* layers — fx canvas full height; wrapper translated on scroll so view scrolls with page */
+      #fxWrap {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        z-index: 0;
+        pointer-events: none;
+      }
+      #fxWrap canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .noise {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 1;
+        opacity: var(--noiseOpacity);
+        mix-blend-mode: multiply;
+        background-image:
+          url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="3" stitchTiles="stitch"/></filter><rect width="200" height="200" filter="url(%23n)" opacity="0.55"/></svg>');
+        background-size: 300px 300px;
+      }
+
+      .wrap {
+        position: relative;
+        z-index: 2;
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 80px 18px 40px;
+      }
+
+      /* Nav peek trigger — always visible at top-centre */
+      .navPeek {
+        position: fixed;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 12;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 18px 8px;
+        border-radius: 0 0 16px 16px;
+        background: var(--panel);
+        border: 1px solid var(--stroke);
+        border-top: none;
+        cursor: default;
+        user-select: none;
+        font-size: 10px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--ink2);
+        box-shadow: 0 8px 24px var(--shadow);
+        transition: opacity 260ms ease, transform 260ms cubic-bezier(0.2, 1.6, 0.4, 1);
+        white-space: nowrap;
+      }
+      .navPeek .peekDots {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+      }
+      .navPeek .peekDot {
+        width: 5px;
+        height: 5px;
+        border-radius: 999px;
+      }
+      .navPeek .peekDot:nth-child(1) { background: color-mix(in oklab, var(--accent)  70%, var(--paper)); }
+      .navPeek .peekDot:nth-child(2) { background: color-mix(in oklab, var(--accent2) 70%, var(--paper)); }
+      .navPeek .peekDot:nth-child(3) { background: color-mix(in oklab, var(--accent3) 70%, var(--paper)); }
+      .navPeek.nav-hidden {
+        opacity: 0;
+        transform: translateX(-50%) translateY(-110%);
+        pointer-events: none;
+      }
+
+      /* Sticky nav bar — fixed, slides in from top */
+      .stickyBar {
+        position: fixed;
+        top: 0;
+        left: 50%;
+        width: min(980px, 100%);
+        padding: 10px 18px 8px;
+        z-index: 10;
+        background: transparent;
+        /* start hidden above viewport */
+        transform: translateX(-50%) translateY(-110%);
+        opacity: 0;
+        transition: transform 420ms cubic-bezier(0.16, 1.4, 0.4, 1), opacity 300ms ease;
+      }
+      .stickyBar.is-open {
+        transform: translateX(-50%) translateY(0);
+        opacity: 1;
+      }
+
+      /* playful printy header */
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 14px 12px;
+        border-radius: 18px;
+        border: 1px solid var(--stroke);
+        background: var(--panel);
+        /* remove “glassy blur”; use print-like ink shadow instead */
+        box-shadow: 0 14px 0 rgba(27, 43, 87, 0.06), 0 26px 120px var(--shadow);
+      }
+
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-left: 6px;
+        text-decoration: none;
+        color: inherit;
+      }
+      .stamp {
+        width: 42px;
+        height: 42px;
+        border-radius: 16px;
+        border: 1px solid var(--stroke);
+        background:
+          radial-gradient(120px 80px at 25% 25%, rgba(255, 255, 255, 0.48), transparent 55%),
+          linear-gradient(
+            135deg,
+            color-mix(in oklab, var(--accent) 65%, white),
+            color-mix(in oklab, var(--accent2) 42%, white)
+          );
+        box-shadow: 0 10px 0 color-mix(in oklab, var(--shadow) 75%, transparent);
+        transform: rotate(-7deg);
+      }
+      .brandText {
+        display: grid;
+        gap: 2px;
+      }
+      .brandText .cap {
+        font-size: 12px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--ink2);
+      }
+      .brandText .title {
+        font-size: 16px;
+        letter-spacing: 0.10em;
+        text-transform: uppercase;
+      }
+
+      .right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-right: 6px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+
+      .cmd {
+        appearance: none;
+        border: 1px solid var(--stroke);
+        background: var(--panel2);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 10px 12px;
+        font-size: 12px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        cursor: pointer;
+        font-weight: 720;
+        user-select: none;
+        box-shadow: 0 10px 0 color-mix(in oklab, var(--shadow) 75%, transparent);
+        transform: translateY(0);
+        transition: transform 160ms cubic-bezier(0.2, 1.6, 0.4, 1), box-shadow 160ms cubic-bezier(0.2, 1.6, 0.4, 1);
+      }
+      /* Mode styles */
+      [data-mode="focus"] .card {
+        box-shadow: 0 22px 110px var(--shadow), 0 0 0 2px color-mix(in oklab, var(--accent) 55%, transparent);
+      }
+      [data-mode="focus"] .grid {
+        gap: 8px;
+        transition: gap 300ms ease;
+      }
+      .cmd:active {
+        transform: translateY(6px) scale(0.99);
+        box-shadow: 0 4px 0 color-mix(in oklab, var(--shadow) 75%, transparent);
+      }
+
+      @keyframes march {
+        0% {
+          transform: translateY(0) rotate(-2deg);
+        }
+        35% {
+          transform: translateY(-8px) rotate(2deg);
+        }
+        70% {
+          transform: translateY(0) rotate(-2deg);
+        }
+        100% {
+          transform: translateY(0) rotate(0);
+        }
+      }
+      .cmd.march {
+        animation: march 260ms cubic-bezier(0.2, 1.6, 0.4, 1);
+      }
+
+      /* poster panel */
+      .poster {
+        border-radius: 26px;
+        border: 1px solid var(--stroke);
+        
+        box-shadow: 0 30px 160px var(--shadow);
+        padding: 18px;
+        overflow: hidden;
+        position: relative;
+      }
+      .poster::before {
+        content: "";
+        position: absolute;
+        inset: -60px;
+        filter: blur(20px);
+        opacity: 0;
+        z-index: 0;
+      }
+
+      /* Print edge + subtle ink bleed */
+      .poster::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 26px;
+        pointer-events: none;
+       
+        opacity: 0.55;
+      }
+      .poster > * {
+        position: relative;
+        z-index: 1;
+      }
+
+      .subtitle {
+        margin: 0;
+        letter-spacing: 0.10em;
+        text-transform: uppercase;
+        color: var(--ink2);
+        font-size: 13px;
+      }
+      .big {
+        margin: 2px 0 4px;
+        font-size: clamp(40px, 6.6vw, 64px);
+        line-height: 0.98;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+
+      .cols {
+        margin-top: 14px;
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 14px;
+        align-items: start;
+      }
+      @media (max-width: 900px) {
+        .cols {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .box {
+        border-radius: 22px;
+        border: 1px solid var(--stroke);
+        background: rgba(255, 255, 255, 0.0);
+        padding: 14px;
+      }
+      .box h3 {
+        margin: 0 0 8px;
+        font-size: 14px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .box p {
+        margin: 0;
+        color: var(--ink2);
+        line-height: 1.6;
+        font-size: 14px;
+      }
+
+      .grid {
+        margin-top: 14px;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+      @media (max-width: 980px) {
+        .grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 640px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .card {
+        border-radius: 22px;
+        border: 1px solid var(--stroke);
+        background: var(--panel2);
+        padding: 14px;
+        box-shadow: 0 22px 110px var(--shadow);
+        position: relative;
+        overflow: hidden;
+        transform: translateY(0) scale(1);
+        transition: transform 220ms cubic-bezier(0.2, 1.6, 0.4, 1);
+        cursor: pointer;
+      }
+      .card:hover {
+        transform: translateY(-10px) scale(1.02);
+      }
+      .card::after {
+        content: "";
+        position: absolute;
+        inset: -40px;
+        background: linear-gradient(115deg, transparent 35%, var(--shine), transparent 65%);
+        transform: translateX(-55%) translateY(-10%) rotate(8deg);
+        opacity: 0;
+        transition: opacity 240ms ease, transform 550ms ease;
+      }
+      .card:hover::after {
+        opacity: 1;
+        transform: translateX(45%) translateY(10%) rotate(8deg);
+      }
+
+      .k {
+        font-size: 12px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: color-mix(in oklab, var(--ink2) 92%, transparent);
+        font-weight: 650;
+      }
+      .card h4 {
+        margin: 8px 0 6px;
+        font-size: 18px;
+        letter-spacing: -0.01em;
+      }
+      .card p {
+        margin: 0;
+        color: var(--ink2);
+        line-height: 1.5;
+        font-size: 13px;
+      }
+
+      /* Blob mascot: paper cutout / stamp vibe */
+      /* left:0/top:0 so translate(blobPos.x-55, blobPos.y-55) centers the 110px blob exactly at cursor */
+      .blob {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 110px;
+        height: 110px;
+        z-index: 2;
+        pointer-events: none;
+        filter: drop-shadow(0 18px 16px var(--shadow));
+      }
+      .blob .shape {
+        width: 100%;
+        height: 100%;
+        border-radius: 46% 54% 52% 48% / 45% 45% 55% 55%;
+        background:
+          radial-gradient(220px 150px at 25% 25%, rgba(255, 255, 255, 0.58), transparent 55%),
+          linear-gradient(
+            135deg,
+            color-mix(in oklab, var(--accent) 62%, white),
+            color-mix(in oklab, var(--accent2) 35%, white)
+          );
+        border: 1px solid color-mix(in oklab, var(--stroke) 85%, transparent);
+        position: relative;
+        overflow: hidden;
+      }
+      [data-theme="night"] .blob .shape {
+        background:
+          radial-gradient(220px 150px at 25% 25%, rgba(255, 255, 255, 0.22), transparent 55%),
+          linear-gradient(
+            135deg,
+            color-mix(in oklab, var(--accent) 55%, #0b1020),
+            color-mix(in oklab, var(--accent3) 40%, #0b1020)
+          );
+      }
+      .blob .eyes {
+        position: absolute;
+        left: 50%;
+        top: 52%;
+        width: 64px;
+        height: 24px;
+        transform: translate(-50%, -40%);
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .eye {
+        width: 14px;
+        height: 14px;
+        border-radius: 999px;
+        background: rgba(20, 18, 26, 0.78);
+        box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.40);
+      }
+      [data-theme="night"] .eye {
+        background: rgba(8, 10, 18, 0.9);
+        box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.28);
+      }
+
+
+      /* ── Footer ────────────────────────────────────────────────── */
+      .siteFooter {
+        position: relative;
+        z-index: 2;
+        margin-top: 60px;
+        padding: 0 18px 40px;
+        max-width: 980px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+
+      /* Big "say hello" display headline */
+      .footerHeadline {
+        text-align: center;
+        margin: 0 0 6px;
+        font-size: clamp(48px, 10vw, 112px);
+        line-height: 0.9;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--ink);
+        /* Slight print misreg: accent colour shadow */
+        text-shadow:
+          2px 2px 0 color-mix(in oklab, var(--accent2) 35%, transparent),
+          -1px -1px 0 color-mix(in oklab, var(--accent) 20%, transparent);
+      }
+      .footerSub {
+        text-align: center;
+        font-size: 13px;
+        letter-spacing: 0.20em;
+        text-transform: uppercase;
+        color: var(--ink2);
+        margin: 0 0 36px;
+      }
+
+      /* Email CTA */
+      .footerEmail {
+        display: block;
+        width: fit-content;
+        margin: 0 auto 44px;
+        padding: 14px 32px;
+        border-radius: 999px;
+        border: 1px solid var(--stroke);
+        background: var(--panel);
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 15px;
+        letter-spacing: 0.12em;
+        text-transform: lowercase;
+        text-decoration: none;
+        box-shadow: 0 14px 0 color-mix(in oklab, var(--shadow) 60%, transparent);
+        transform: translateY(0);
+        transition: transform 200ms cubic-bezier(0.2, 1.6, 0.4, 1),
+                    box-shadow 200ms cubic-bezier(0.2, 1.6, 0.4, 1),
+                    background 200ms ease;
+      }
+      .footerEmail:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 22px 0 color-mix(in oklab, var(--shadow) 50%, transparent);
+        background: color-mix(in oklab, var(--accent) 12%, var(--panel));
+      }
+
+      /* Social row */
+      .footerSocials {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 48px;
+      }
+      .socialBtn {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 9px 16px;
+        border-radius: 999px;
+        border: 1px solid var(--stroke);
+        background: var(--panel2);
+        color: var(--ink2);
+        font-family: inherit;
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        text-decoration: none;
+        cursor: pointer;
+        transition: transform 180ms cubic-bezier(0.2, 1.6, 0.4, 1),
+                    color 160ms ease, background 160ms ease;
+      }
+      .socialBtn:hover {
+        transform: translateY(-5px);
+        color: var(--ink);
+        background: color-mix(in oklab, var(--accent) 10%, var(--panel2));
+      }
+      .socialBtn svg {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+        fill: currentColor;
+      }
+
+      /* Bottom bar: colophon + year */
+      .footerBar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 22px;
+        border-top: 1px solid var(--stroke);
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .footerBar span {
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink2);
+      }
+      .footerBar .colophon {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .footerBar .colDot {
+        width: 5px;
+        height: 5px;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--accent) 60%, var(--paper));
+      }
+
+      /* Night mood: soft warm/cool overlay (meteor-scene warmth) */
+      .nightWash {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 1;
+        opacity: 0;
+        transition: opacity 400ms ease;
+        background:
+          radial-gradient(900px 520px at 20% 20%, rgba(150, 180, 255, 0.12), transparent 60%),
+          radial-gradient(800px 520px at 70% 30%, rgba(255, 210, 155, 0.10), transparent 62%),
+          radial-gradient(900px 620px at 55% 90%, rgba(210, 170, 255, 0.08), transparent 62%);
+        mix-blend-mode: screen;
+      }
+      [data-theme="night"] .nightWash {
+        opacity: 1;
+      }
+
+      /* Lens reveal overlay — frosted glass: blur + tint + soft highlight */
+      .themeOverlay {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        pointer-events: none;
+        will-change: clip-path;
+        backdrop-filter: blur(12px) saturate(1.1);
+        -webkit-backdrop-filter: blur(12px) saturate(1.1);
+        /* soft glass edge highlight */
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 1px 1px 0 0 rgba(255, 255, 255, 0.12);
+      }
+      .themeOverlay.is-fading {
+        opacity: 0;
+        backdrop-filter: blur(28px) saturate(0.95);
+        -webkit-backdrop-filter: blur(28px) saturate(0.95);
+      }
+      .themeOverlay[data-overlay="night"] {
+        background:
+          linear-gradient(165deg, rgba(255, 255, 255, 0.04) 0%, transparent 35%),
+          radial-gradient(1000px 700px at 18% 18%, rgba(40, 100, 255, 0.18), transparent 58%),
+          radial-gradient(800px 600px at 82% 28%, rgba(130, 40, 255, 0.14), transparent 58%),
+          radial-gradient(900px 700px at 52% 92%, rgba(0, 200, 220, 0.12), transparent 58%),
+          linear-gradient(180deg, rgba(7, 13, 30, 0.92), rgba(3, 8, 16, 0.94));
+      }
+      .themeOverlay[data-overlay="day"] {
+        background:
+          linear-gradient(165deg, rgba(255, 255, 255, 0.08) 0%, transparent 40%),
+          radial-gradient(980px 680px at 18% 18%, rgba(27, 82, 214, 0.08), transparent 62%),
+          radial-gradient(900px 620px at 84% 22%, rgba(212, 131, 92, 0.07), transparent 62%),
+          radial-gradient(780px 520px at 60% 90%, rgba(227, 176, 107, 0.07), transparent 62%),
+          linear-gradient(180deg, rgba(251, 248, 242, 0.88), rgba(244, 240, 232, 0.9));
+      }
+
+      /* ── Featured work ───────────────────────────────────────────── */
+      .featuredSection {
+        position: relative;
+        z-index: 2;
+        width: 100vw;
+        left: 50%;
+        transform: translateX(-50%);
+        margin: 0;
+        padding: 0;
+      }
+      /* Tall scroll zone: vertical scroll through this drives the horizontal strip */
+      .featuredScrollZone {
+        height: 320vh;
+      }
+      .featuredSticky {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        padding: 40px 0 0;
+      }
+      .featuredLabel {
+        font-size: 11px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--ink2);
+        margin: 0 0 16px;
+        max-width: 980px;
+        padding: 0 18px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+      .featuredGrid {
+        position: relative;
+        flex: 1;
+        min-height: 320px;
+        overflow: hidden;
+        background: transparent;
+      }
+      .featuredStripInner {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        will-change: transform;
+        transform-origin: 0 0;
+      }
+      .featuredSlot {
+        position: absolute;
+        transform-origin: center center;
+      }
+      .featuredCard {
+        position: relative;
+        border-radius: 0;
+        border: none;
+        overflow: hidden;
+        cursor: pointer;
+        aspect-ratio: 4/3;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding: 18px;
+        transition: transform 240ms cubic-bezier(0.2, 1.6, 0.4, 1);
+      }
+      .featuredCard:hover {
+        transform: translateY(-8px) scale(1.015);
+      }
+      .featuredCard .fcBg {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        overflow: hidden;
+        border-radius: 0;
+        transition: transform 480ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .featuredCard .fcBg img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: blur(14px);
+        transform: scale(1.08);
+        transition: filter 0.5s ease, transform 0.5s ease;
+      }
+      .featuredCard:hover .fcBg {
+        transform: scale(1.04);
+      }
+      .featuredCard:hover .fcBg img {
+        filter: none;
+        transform: scale(1);
+      }
+      .featuredCard .fcContent {
+        position: relative;
+        z-index: 1;
+      }
+      .featuredCard .fcTag {
+        display: inline-block;
+        font-size: 10px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(255,255,255,0.18);
+        border: 1px solid rgba(255,255,255,0.28);
+        color: rgba(255,255,255,0.82);
+        margin-bottom: 8px;
+      }
+      .featuredCard .fcTitle {
+        margin: 0;
+        font-size: clamp(18px, 3vw, 28px);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: rgba(255,255,255,0.96);
+        text-shadow: 0 2px 20px rgba(0,0,0,0.35);
+        line-height: 1.1;
+      }
+      .featuredCard .fcArrow {
+        position: absolute;
+        top: 18px;
+        right: 18px;
+        z-index: 1;
+        width: 36px;
+        height: 36px;
+        border-radius: 999px;
+        background: rgba(255,255,255,0.16);
+        border: 1px solid rgba(255,255,255,0.28);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: rgba(255,255,255,0.90);
+        opacity: 0;
+        transform: scale(0.7);
+        transition: opacity 200ms ease, transform 240ms cubic-bezier(0.2,1.6,0.4,1);
+      }
+      .featuredCard:hover .fcArrow {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      /* Card background colour themes */
+      .fc-blue  { background: linear-gradient(135deg, #1b2e8000, #1b53d641 60%, #3a89ff00); }
+      .fc-terra { background: linear-gradient(135deg, #7e06663d, #bb198033 60%, #cd0e9058); }
+      .fc-night { background: linear-gradient(135deg, #0b0e22, #1a2460 60%, #2a3a8c); }
+      .fc-moss  { background: linear-gradient(135deg, #f6f94347, #eaff4945 60%, #cbda1e33); }
+
+      /* Day-mode cards: pure print — transparent, borderless, no shadow */
+      body:not([data-theme="night"]) .card {
+        background: transparent;
+        border-color: rgba(27, 43, 87, 0.10);
+        box-shadow: none;
+      }
+      body:not([data-theme="night"]) .card:hover {
+        background: rgba(27, 43, 87, 0.03);
+      }
+
+      /* ── Footer: deep sea background (night mode only) ────────── */
+      /* A pseudo-element extends ~300px above the footer into the    */
+      /* featured-works gap, so the dark gradient is scoped to the   */
+      /* bottom of the page rather than covering the whole viewport. */
+      .siteFooter::before {
+        content: '';
+        position: absolute;
+        top: 0;               /* flush with footer top — no overlap with content above */
+        left: 50%;
+        transform: translateX(-50%);
+        width: 100vw;
+        bottom: 0;
+        background: linear-gradient(to bottom,
+          transparent 0%,
+          rgba(3, 8, 22, 0.55) 28%,
+          rgba(3, 8, 22, 0.88) 62%,
+          rgba(3, 8, 22, 0.96) 100%);
+        pointer-events: none;
+        z-index: -1;          /* behind footer content but above page */
+        opacity: 0;
+        transition: opacity 700ms ease;
+      }
+      [data-theme="night"] .siteFooter::before {
+        opacity: 1;
+      }
+
+      /* ── Bioluminescent ripple canvas ─────────────────────────── */
+      /* No mask — JS scroll listener controls opacity so it only    */
+      /* appears when the footer is scrolling into view.             */
+      #algae {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        pointer-events: none;
+        z-index: 0;
+        opacity: 0;            /* JS drives this via scroll position */
+        transition: opacity 600ms ease;
+      }
+
+      /* ── Hero section: blob shooting stars ──────────────────── */
+      .heroSection {
+        position: relative;
+        z-index: 2;
+        width: 100%;           /* full viewport width */
+        margin: 0 0 -28px;    /* no side auto-margins — edge-to-edge */
+        height: 100vh;         /* full viewport height — about section below the fold */
+        overflow: hidden;
+        border-radius: 0 0 28px 28px;
+        pointer-events: none;
+      }
+      [data-theme="night"] .heroSection {
+        background: radial-gradient(ellipse 90% 55% at 50% 0%,
+          rgba(10, 18, 60, 0.55), transparent 80%);
+      }
+      #heroStars {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .card,
+        .cmd {
+          transition: none !important;
+          animation: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body data-theme="day">
+    <div id="fxWrap"><canvas id="fx"></canvas></div>
+    <!-- Bioluminescent ripple layer: fixed, CSS-masked to lower page, night-mode only -->
+    <canvas id="algae" aria-hidden="true"></canvas>
+    <div class="noise" aria-hidden="true"></div>
+    <div class="nightWash" aria-hidden="true"></div>
+
+    <div class="blob" aria-hidden="true">
+      <div class="shape">
+        <div class="eyes">
+          <div class="eye"></div>
+          <div class="eye"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Always-visible trigger pill at top-centre -->
+    <div class="navPeek" id="navPeek">
+      <div class="peekDots">
+        <div class="peekDot"></div>
+        <div class="peekDot"></div>
+        <div class="peekDot"></div>
+      </div>
+      <span> <:)</span>
+    </div>
+
+    <!-- Sticky nav: direct body child so z-index:10 is in root stacking context -->
+    <div class="stickyBar" id="stickyBar">
+        <header class="top">
+          <a class="brand" href="projects.html">
+            <div class="stamp"></div>
+            <div class="brandText">
+              <div class="cap">Projects</div>
+              <div class="title">Overview</div>
+            </div>
+          </a>
+          <div class="right">
+            <button class="cmd" id="toggle" data-k="TOG">Minimal mode</button>
+          </div>
+        </header>
+    </div>
+
+    <!-- ── Hero: blob shooting stars (night mode) ─────────────────── -->
+    <div class="heroSection" aria-hidden="true">
+      <canvas id="heroStars"></canvas>
+    </div>
+
+    <div class="wrap">
+      <section id="about">
+        <div class="poster">
+          <p class="subtitle">my mini-maximalist portfolio page</p>
+          <h2 class="big">A website</h2>
+          <p class="subtitle" style="margin-top: 6px">(i will rework this section soon)</p>
+
+          <div class="cols">
+            <div class="box">
+              <h3>How to use</h3>
+              <p>
+                Move your mouse: ink trail. Click PATA/PON/DON: buttons march + tiny ticks. Toggle: day/night mood.
+                The blob follows you like a soft stamp.
+              </p>
+            </div>
+            <div class="box">
+              <h3>Why it works</h3>
+              <p>
+                Simple shapes + strict typography create clarity, while motion rules (spring + march) add game-feel.
+                The print texture keeps it crafted, not “fake-flat”.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="projects" style="margin-top: 16px">
+        <div class="grid">
+          <article class="card" data-pop>
+            <div class="k">Feedback</div>
+            <h4>Ink Trail</h4>
+            <p>Instant reaction: it draws where you move.</p>
+          </article>
+          <article class="card" data-pop>
+            <div class="k">Rhythm</div>
+            <h4>Command Nav</h4>
+            <p>Buttons behave like drum commands.</p>
+          </article>
+          <article class="card" data-pop>
+            <div class="k">Character</div>
+            <h4>Blob Stamp</h4>
+            <p>A guide that follows with springy inertia.</p>
+          </article>
+          <article class="card" data-pop>
+            <div class="k">Material</div>
+            <h4>Shine Sweep</h4>
+            <p>Light passes across cards like varnish.</p>
+          </article>
+          <article class="card" data-pop>
+            <div class="k">Cohesion</div>
+            <h4>Ornament System</h4>
+            <p>Repeating motifs keep maximal detail calm.</p>
+          </article>
+          <article class="card" data-pop>
+            <div class="k">Night</div>
+            <h4>Meteor Drift</h4>
+            <p>Night adds a faint floating dust layer.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="contact" style="margin-top: 16px">
+        <div class="poster">
+          <p class="subtitle">Contact</p>
+          <h3 style="margin: 6px 0 0; letter-spacing: 0.10em; text-transform: uppercase">Wish you were here</h3>
+          <p class="subtitle" style="margin-top: 10px">Email · links · socials</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- ── Featured Work ─────────────────────────────────────────── -->
+    <section class="featuredSection" id="featured">
+      <div class="featuredScrollZone">
+        <div class="featuredSticky">
+          <p class="featuredLabel">Featured Work</p>
+          <div class="featuredGrid">
+
+        <!-- Hero card -->
+        <article class="featuredCard" data-pop>
+          <div class="fcBg"><img src="project%20photos/1.jpg" alt=""></div>
+          <div class="fcArrow" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7M7 7h10v10"/></svg>
+          </div>
+          <div class="fcContent">
+            <span class="fcTag">fillers for projects</span>
+            <h3 class="fcTitle">this area will be different<br>hihi</h3>
+          </div>
+        </article>
+
+        <!-- Card 2 -->
+        <article class="featuredCard" data-pop>
+          <div class="fcBg"><img src="project%20photos/2.jpg" alt=""></div>
+          <div class="fcArrow" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7M7 7h10v10"/></svg>
+          </div>
+          <div class="fcContent">
+            <span class="fcTag">explain</span>
+            <h3 class="fcTitle">smth else<br>blbbl</h3>
+          </div>
+        </article>
+
+        <!-- Card 3 -->
+        <article class="featuredCard" data-pop>
+          <div class="fcBg"><img src="project%20photos/3.jpg" alt=""></div>
+          <div class="fcArrow" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7M7 7h10v10"/></svg>
+          </div>
+          <div class="fcContent">
+            <span class="fcTag">same</span>
+            <h3 class="fcTitle">etc<br>etcetc</h3>
+          </div>
+        </article>
+
+        <!-- Card 4 -->
+        <article class="featuredCard" data-pop>
+          <div class="fcBg"><img src="project%20photos/4.jpg" alt=""></div>
+          <div class="fcArrow" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7M7 7h10v10"/></svg>
+          </div>
+          <div class="fcContent">
+            <span class="fcTag">project</span>
+            <h3 class="fcTitle">Project four</h3>
+          </div>
+        </article>
+
+        <!-- Card 5 -->
+        <article class="featuredCard" data-pop>
+          <div class="fcBg"><img src="project%20photos/5.jpg" alt=""></div>
+          <div class="fcArrow" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7M7 7h10v10"/></svg>
+          </div>
+          <div class="fcContent">
+            <span class="fcTag">project</span>
+            <h3 class="fcTitle">Project five</h3>
+          </div>
+        </article>
+
+        <!-- Card 6 -->
+        <article class="featuredCard" data-pop>
+          <div class="fcBg"><img src="project%20photos/6.jpg" alt=""></div>
+          <div class="fcArrow" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7M7 7h10v10"/></svg>
+          </div>
+          <div class="fcContent">
+            <span class="fcTag">project</span>
+            <h3 class="fcTitle">Project six</h3>
+          </div>
+        </article>
+
+        <!-- Card 7 -->
+        <article class="featuredCard" data-pop>
+          <div class="fcBg"><img src="project%20photos/7.jpg" alt=""></div>
+          <div class="fcArrow" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7M7 7h10v10"/></svg>
+          </div>
+          <div class="fcContent">
+            <span class="fcTag">project</span>
+            <h3 class="fcTitle">Project seven</h3>
+          </div>
+        </article>
+
+        <!-- Card 8 -->
+        <article class="featuredCard" data-pop>
+          <div class="fcBg"><img src="project%20photos/8.jpg" alt=""></div>
+          <div class="fcArrow" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7M7 7h10v10"/></svg>
+          </div>
+          <div class="fcContent">
+            <span class="fcTag">project</span>
+            <h3 class="fcTitle">Project eight</h3>
+          </div>
+        </article>
+
+      </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Footer ────────────────────────────────────────────────── -->
+    <footer class="siteFooter" id="footer">
+
+      <!-- Big display headline -->
+      <h2 class="footerHeadline">Im social i swear</h2>
+      
+
+      <!-- Email pill CTA -->
+      <a class="footerEmail" href="mailto:Sophia.s.kamtsikoudi@gmail.com">Mail me ;)</a>
+      <p class="footerSub">click and drag, i know you want to</p>
+
+      <!-- Social links -->
+      <div class="footerSocials">
+        <a class="socialBtn" href="javascript:void(0);" aria-label="Instagram">
+          <!-- Instagram icon -->
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+          Instagram
+        </a>
+        <a class="socialBtn" href="javascript:void(0);" aria-label="Behance">
+          <!-- Behance icon -->
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M22 7h-7V5h7v2zm1.726 10c-.442 1.297-2.029 3-5.101 3-3.074 0-5.051-1.974-5.051-5.04 0-2.963 1.897-5.175 5.086-5.175 3.084 0 4.76 1.838 5.082 4.587.03.285.04.578.04.87H13.9c.033 1.8 1.249 2.498 2.38 2.498 1.132 0 1.831-.656 2.003-1.287L23.726 17zm-5.726-5.833c-1.149 0-1.958.693-2.119 1.953h4.184c-.021-1.246-.834-1.953-2.065-1.953zM8.707 10.5c.667-.301 1.282-.76 1.282-1.889 0-2.145-1.535-3.11-3.823-3.11H0V19h6.5c2.45 0 4.39-.996 4.39-3.48 0-1.618-.953-2.65-2.183-3.02zM2.5 7.5h3.5c.899 0 1.5.404 1.5 1.303 0 .82-.603 1.197-1.5 1.197H2.5V7.5zm4 9H2.5v-3H6.5c1.049 0 1.75.501 1.75 1.5S7.549 16.5 6.5 16.5z"/></svg>
+          Behance
+        </a>
+        <a class="socialBtn" href="javascript:void(0);" aria-label="LinkedIn">
+          <!-- LinkedIn icon -->
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+          LinkedIn
+        </a>
+        <a class="socialBtn" href="javascript:void(0);" aria-label="Pinterest">
+          <!-- Pinterest icon -->
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 0C5.373 0 0 5.373 0 12c0 5.084 3.163 9.426 7.627 11.174-.105-.949-.2-2.405.042-3.441.218-.937 1.407-5.965 1.407-5.965s-.359-.719-.359-1.782c0-1.668.967-2.914 2.171-2.914 1.023 0 1.518.769 1.518 1.69 0 1.029-.655 2.568-.994 3.995-.283 1.194.599 2.169 1.777 2.169 2.133 0 3.772-2.249 3.772-5.495 0-2.873-2.064-4.882-5.012-4.882-3.414 0-5.418 2.561-5.418 5.207 0 1.031.397 2.138.893 2.738a.36.36 0 01.083.345l-.333 1.36c-.053.22-.174.267-.402.161-1.499-.698-2.436-2.889-2.436-4.649 0-3.785 2.75-7.262 7.929-7.262 4.163 0 7.398 2.967 7.398 6.931 0 4.136-2.607 7.464-6.227 7.464-1.216 0-2.359-.632-2.75-1.378l-.748 2.853c-.271 1.043-1.002 2.35-1.492 3.146C9.57 23.812 10.763 24 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0z"/></svg>
+          Pinterest
+        </a>
+        <a class="socialBtn" href="javascript:void(0);" aria-label="Are.na">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="2" width="8" height="8" rx="1" stroke="currentColor" stroke-width="1.8" fill="none"/>
+            <rect x="14" y="2" width="8" height="8" rx="1" stroke="currentColor" stroke-width="1.8" fill="none"/>
+            <rect x="2" y="14" width="8" height="8" rx="1" stroke="currentColor" stroke-width="1.8" fill="none"/>
+            <rect x="14" y="14" width="8" height="8" rx="1" stroke="currentColor" stroke-width="1.8" fill="none"/>
+          </svg>
+          Are.na
+        </a>
+      </div>
+
+      <!-- Bottom colophon bar -->
+      <div class="footerBar">
+        <div class="colophon">
+          <div class="colDot"></div>
+          <span>Sophia Schandy Kamtsikoudis · Designer &amp; Creative</span>
+        </div>
+        <span>Oslo, Norway</span>
+        <span>© <span id="footerYear"></span></span>
+      </div>
+    </footer>
+
+
+    <script>
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+      const rand = (min, max) => Math.random() * (max - min) + min;
+
+      const body = document.body;
+      const toggle = document.getElementById('toggle');
+
+      // Canvas: ink trail + night drift
+      const canvas = document.getElementById('fx');
+      const ctx = canvas.getContext('2d');
+      const s = { w: 0, h: 0, t: 0 };
+
+      function getScrollHeight() {
+        return Math.max(
+          document.documentElement.scrollHeight,
+          document.documentElement.clientHeight,
+          document.body.scrollHeight,
+          document.body.clientHeight || 0
+        );
+      }
+      const fxWrap = document.getElementById('fxWrap');
+      function resize() {
+        const dpr = window.devicePixelRatio || 1;
+        const w = window.innerWidth;
+        const h = getScrollHeight();
+        if (fxWrap) {
+          fxWrap.style.height = h + 'px';
+        }
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        canvas.style.width = w + 'px';
+        canvas.style.height = h + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        s.w = w;
+        s.h = h;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+      const resizeObserver = new ResizeObserver(() => resize());
+      resizeObserver.observe(document.body);
+
+      // Slow fade — trail stays ~3–4 seconds before dissolving (fadeStep called from scroll too)
+      function fadeStep() {
+        const isNight = body.getAttribute('data-theme') === 'night';
+        const a = isNight ? 0.0040 : 0.0050;
+        ctx.fillStyle = isNight ? `rgba(3, 8, 16, ${a})` : `rgba(244, 240, 232, ${a})`;
+        ctx.fillRect(0, 0, s.w, s.h);
+      }
+      function fade() {
+        fadeStep();
+        requestAnimationFrame(fade);
+      }
+      fade();
+
+      window.addEventListener('pointerdown', () => (s.pressed = true));
+      window.addEventListener('pointerup', () => (s.pressed = false));
+      window.addEventListener('pointerleave', () => (s.last = null));
+
+      // Smooth bezier trail — synchronized.studio style
+      let tSX = null, tSY = null; // smoothed cursor position (viewport)
+      const LERP = 0.42;
+      const trailPts = [];        // ring buffer, in page coordinates
+
+      function pushTrailPoint(x, pageY) {
+        trailPts.push({ x, y: pageY });
+        if (trailPts.length > 180) trailPts.shift();
+      }
+      function drawTrailSegment() {
+        if (trailPts.length < 2) return;
+        const n = trailPts.length - 1;
+        const p0 = trailPts[n - 1];
+        const p1 = trailPts[n];
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = 'rgba(27, 52, 160, 0.50)';
+        ctx.stroke();
+      }
+
+      window.addEventListener('pointermove', (e) => {
+        if (tSX === null) { tSX = e.clientX; tSY = e.clientY; }
+        tSX += (e.clientX - tSX) * LERP;
+        tSY += (e.clientY - tSY) * LERP;
+        const pageY = tSY + window.scrollY;
+        pushTrailPoint(tSX, pageY);
+
+        if (trailPts.length >= 3) {
+          const n = trailPts.length - 1;
+          const p0 = trailPts[n - 2];
+          const p1 = trailPts[n - 1];
+          const p2 = trailPts[n];
+          const mx0 = (p0.x + p1.x) / 2;
+          const my0 = (p0.y + p1.y) / 2;
+          const mx1 = (p1.x + p2.x) / 2;
+          const my1 = (p1.y + p2.y) / 2;
+          ctx.beginPath();
+          ctx.moveTo(mx0, my0);
+          ctx.quadraticCurveTo(p1.x, p1.y, mx1, my1);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.lineWidth = 2.2;
+          ctx.strokeStyle = 'rgba(27, 52, 160, 0.50)';
+          ctx.stroke();
+        }
+      });
+
+      let lastScrollY = window.scrollY;
+
+      function updateFxScroll() {
+        const scrollY = window.scrollY;
+        if (fxWrap) fxWrap.style.transform = `translateY(-${scrollY}px)`;
+        fadeStep();
+        if (tSX !== null && Math.abs(scrollY - lastScrollY) > 2) {
+          pushTrailPoint(tSX, tSY + scrollY);
+          drawTrailSegment();
+        }
+        lastScrollY = scrollY;
+      }
+      window.addEventListener('scroll', updateFxScroll, { passive: true });
+      updateFxScroll();
+
+      // Stars moved to hero canvas — drift() now only tracks time for future use
+      function drift(now) { s.t = now * 0.001; requestAnimationFrame(drift); }
+      requestAnimationFrame(drift);
+
+      // Blob spring follow
+      const blob = document.querySelector('.blob');
+      const blobShape = document.querySelector('.blob .shape');
+      const blobPos = {
+        x: window.innerWidth * 0.65,
+        y: window.innerHeight * 0.55,
+        vx: 0,
+        vy: 0,
+        tx: window.innerWidth * 0.65,
+        ty: window.innerHeight * 0.55,
+      };
+      window.addEventListener('pointermove', (e) => {
+        blobPos.tx = e.clientX;
+        blobPos.ty = e.clientY;
+      });
+
+      // Magnetic: blob zooms toward interactives with direction-aware approach angle
+      let magneticTarget = null;
+      // Set up after DOM is ready — querySelector works fine here at end of body
+      window.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('.cmd, .card, .socialBtn, .footerEmail, .featuredCard').forEach(el => {
+          el.addEventListener('mouseenter', () => { magneticTarget = el; });
+          el.addEventListener('mouseleave', () => { if (magneticTarget === el) magneticTarget = null; });
+        });
+      });
+      // Also catch elements already in DOM right now
+      document.querySelectorAll('.cmd, .card, .socialBtn, .footerEmail, .featuredCard').forEach(el => {
+        el.addEventListener('mouseenter', (e) => {
+          magneticTarget = el;
+          // Instant teleport to cursor — no spring lag on arrival
+          blobPos.x  = e.clientX;
+          blobPos.y  = e.clientY;
+          blobPos.vx = 0;
+          blobPos.vy = 0;
+        });
+        el.addEventListener('mouseleave', () => { if (magneticTarget === el) magneticTarget = null; });
+      });
+
+      function tick() {
+        const isNight = body.getAttribute('data-theme') === 'night';
+        const mode = body.getAttribute('data-mode');
+
+        // Magnetic: when hovering interactive element, snap close + angle-offset
+        let etx = blobPos.tx;
+        let ety = blobPos.ty;
+        let k, damping;
+
+        if (magneticTarget) {
+          // Snap directly onto cursor — blob visibly rushes toward mouse on hover
+          etx = blobPos.tx;
+          ety = blobPos.ty;
+          k = 0.28;
+          damping = 0.54;
+        } else {
+          // Normal: very lazy follow so the lag is clearly visible
+          k = mode === 'calm' ? 0.014 : mode === 'don' ? 0.048 : 0.022;
+          damping = mode === 'calm' ? 0.95 : mode === 'don' ? 0.82 : 0.90;
+        }
+
+        const dx = etx - blobPos.x;
+        const dy = ety - blobPos.y;
+        blobPos.vx = (blobPos.vx + dx * k) * damping;
+        blobPos.vy = (blobPos.vy + dy * k) * damping;
+        blobPos.x += blobPos.vx;
+        blobPos.y += blobPos.vy;
+        const speed = Math.hypot(blobPos.vx, blobPos.vy);
+        const s2 = clamp(speed / 20, 0, 1);
+        // Magnetic hover: blob also grows slightly on hover
+        const magneticScale = magneticTarget ? 1.18 : 1;
+        const scaleX = magneticScale * (1 + s2 * (isNight ? 0.12 : 0.20));
+        const scaleY = magneticScale * (1 - s2 * (isNight ? 0.08 : 0.14));
+        const rot = clamp(blobPos.vx / 18, -0.22, 0.22);
+        blob.style.transform = `translate(${blobPos.x - 55}px, ${blobPos.y - 55}px)`;
+        blobShape.style.transform = `rotate(${rot}rad) scale(${scaleX}, ${scaleY})`;
+        requestAnimationFrame(tick);
+      }
+      tick();
+
+      // ── Audio (enabled on first interaction) ─────────────────────
+      let audioOn = false;
+      let audioCtx = null;
+      window.addEventListener('pointerdown', () => { audioOn = true; }, { once: true });
+
+      function blip(freq = 220, dur = 0.06, type = 'triangle', vol = 0.09) {
+        if (!audioOn) return;
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const t0 = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start(t0);
+        o.stop(t0 + dur);
+      }
+
+      // ── Mode system ───────────────────────────────────────────────
+      function setMode(mode) {
+        body.removeAttribute('data-mode');
+        if (mode !== 'default') body.setAttribute('data-mode', mode);
+      }
+
+      // Keep the toggle button label in sync with the current theme.
+      function updateToggleLabel() {
+        if (!toggle) return;
+        const isNight = body.getAttribute('data-theme') === 'night';
+        toggle.textContent = isNight ? 'Fun mode' : 'Minimal mode';
+      }
+      // Ensure correct label on initial load
+      updateToggleLabel();
+
+      // ── March helper ──────────────────────────────────────────────
+      function march(btn) {
+        btn.classList.remove('march');
+        void btn.offsetWidth;
+        btn.classList.add('march');
+      }
+
+      // ── Toggle (day/night) ────────────────────────────────────────
+      document.querySelectorAll('.cmd[data-k]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.k;
+          march(btn);
+          if (k === 'TOG') {
+            // Veil/curtain sweep — a single fabric panel draws across from left to right
+            // with a slightly angled leading edge for a soft cloth feel.
+            const isNight = body.getAttribute('data-theme') === 'night';
+            const newTheme = isNight ? 'day' : 'night';
+            blip(isNight ? 280 : 210, 0.06, 'triangle');
+
+            const veil = document.createElement('div');
+            veil.className = 'themeOverlay';
+            veil.setAttribute('data-overlay', newTheme);
+            // Start: collapsed to left edge (0-width parallelogram)
+            veil.style.clipPath = 'polygon(0% 0%, 0% 0%, 0% 100%, 0% 100%)';
+            document.body.appendChild(veil);
+            veil.getBoundingClientRect(); // force reflow
+
+            // Sweep right: slightly angled leading edge (−3% top / +3% bottom) = fabric drape
+            veil.style.transition = 'clip-path 620ms cubic-bezier(0.77, 0.01, 0.18, 1)';
+            veil.style.clipPath = 'polygon(0% 0%, 112% -4%, 112% 104%, 0% 100%)';
+
+            veil.addEventListener('transitionend', (e) => {
+              if (e.propertyName !== 'clip-path') return;
+              body.setAttribute('data-theme', newTheme);
+              body.dispatchEvent(new Event('themeChanged'));
+              ctx.fillStyle = newTheme === 'night' ? '#030810' : '#f4f0e8';
+              ctx.fillRect(0, 0, s.w, s.h);
+              updateToggleLabel();
+              // Brief hold so the full overlay is visible, then frosted fade (JS sets transition so it isn't overwritten)
+              const FADE_DURATION_MS = 1400;
+              setTimeout(() => {
+                veil.style.transition = `opacity ${FADE_DURATION_MS}ms ease, backdrop-filter ${FADE_DURATION_MS}ms ease`;
+                veil.classList.add('is-fading');
+                veil.addEventListener('transitionend', (e2) => {
+                  if (e2.propertyName === 'opacity') veil.remove();
+                }, { once: true });
+              }, 220);
+            }, { once: true });
+          }
+        });
+      });
+
+      // ── Nav hover reveal (Mammut-style) ──────────────────────────
+      const navPeek = document.getElementById('navPeek');
+      const stickyBar = document.getElementById('stickyBar');
+      let navHideTimer = null;
+
+      function openNav() {
+        clearTimeout(navHideTimer);
+        stickyBar.classList.add('is-open');
+        navPeek.classList.add('nav-hidden');
+      }
+      function closeNav() {
+        navHideTimer = setTimeout(() => {
+          stickyBar.classList.remove('is-open');
+          navPeek.classList.remove('nav-hidden');
+        }, 380);
+      }
+
+      navPeek.addEventListener('mouseenter', openNav);
+      stickyBar.addEventListener('mouseenter', openNav);
+      stickyBar.addEventListener('mouseleave', closeNav);
+
+      // ── Footer: auto-year ─────────────────────────────────────────
+      const yearEl = document.getElementById('footerYear');
+      if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+      // ── Draggable footer social buttons (jazzicreates-style) ─────
+      // Wait one frame so the flex layout has settled, then:
+      // • measure natural positions, lock container height
+      // • convert each pill to position:absolute
+      // • run spring physics + neighbour repulsion on RAF
+      requestAnimationFrame(() => {
+        const container = document.querySelector('.footerSocials');
+        if (!container) return;
+
+        const btns = [...container.querySelectorAll('.socialBtn')];
+        const cRect = container.getBoundingClientRect();
+
+        // Build state objects from measured natural positions
+        const ST = btns.map(btn => {
+          const r = btn.getBoundingClientRect();
+          const x0 = r.left - cRect.left;
+          const y0 = r.top  - cRect.top;
+          return {
+            el: btn,
+            x: x0, y: y0,       // current animated position
+            vx: 0,  vy: 0,      // velocity
+            tx: x0, ty: y0,     // target (where to spring toward)
+            ox: x0, oy: y0,     // origin (home position, unused but kept for ref)
+            w: r.width, h: r.height,
+            dragging: false,
+          };
+        });
+
+        // Lock container: tall enough for dragging around + generous slack
+        container.style.position = 'relative';
+        container.style.height   = Math.max(cRect.height + 110, 150) + 'px';
+        container.style.display  = 'block';
+        container.style.flexWrap = 'unset';
+
+        // Convert each button to absolute
+        ST.forEach(({ el, x, y }) => {
+          el.style.position  = 'absolute';
+          el.style.left      = x + 'px';
+          el.style.top       = y + 'px';
+          el.style.margin    = '0';
+          el.style.cursor    = 'grab';
+          el.style.userSelect = 'none';
+          el.style.transition = 'box-shadow 160ms ease, background 160ms ease, color 160ms ease';
+          el.style.willChange = 'left, top, transform';
+        });
+
+        let activeDrag = -1;
+        let dragOffX = 0, dragOffY = 0;
+        let cursorX = 0, cursorY = 0;
+
+        btns.forEach((btn, i) => {
+          btn.addEventListener('pointerdown', e => {
+            e.preventDefault();
+            const cR = container.getBoundingClientRect();
+            activeDrag = i;
+            ST[i].dragging = true;
+            dragOffX = e.clientX - cR.left - ST[i].x;
+            dragOffY = e.clientY - cR.top  - ST[i].y;
+            btn.style.cursor  = 'grabbing';
+            btn.style.zIndex  = '8';
+            btn.setPointerCapture(e.pointerId);
+            blip(360, 0.04, 'triangle', 0.05);
+          });
+
+          btn.addEventListener('pointermove', e => {
+            if (!ST[i].dragging) return;
+            const cR = container.getBoundingClientRect();
+            cursorX = e.clientX - cR.left - dragOffX;
+            cursorY = e.clientY - cR.top  - dragOffY;
+            // Clamp within container bounds
+            ST[i].tx = Math.max(-4, Math.min(cR.width  - ST[i].w + 4, cursorX));
+            ST[i].ty = Math.max(-4, Math.min(cR.height - ST[i].h + 4, cursorY));
+          });
+
+          btn.addEventListener('pointerup', () => {
+            if (!ST[i].dragging) return;
+            ST[i].dragging = false;
+            activeDrag = -1;
+            btn.style.cursor = 'grab';
+            btn.style.zIndex = '';
+            // Settle at drop position
+            ST[i].ox = ST[i].tx;
+            ST[i].oy = ST[i].ty;
+            blip(280, 0.05, 'triangle', 0.05);
+          });
+        });
+
+        // Spring loop
+        function socialSpring() {
+          ST.forEach((s, i) => {
+            // Neighbour repulsion from the active drag
+            if (activeDrag !== -1 && activeDrag !== i) {
+              const a  = ST[activeDrag];
+              const cx = (a.x + a.w / 2) - (s.x + s.w / 2);
+              const cy = (a.y + a.h / 2) - (s.y + s.h / 2);
+              const dist = Math.hypot(cx, cy) + 1;
+              if (dist < 160) {
+                const force = (160 - dist) / 160 * 2.8;
+                s.tx -= (cx / dist) * force;
+                s.ty -= (cy / dist) * force * 0.5;
+              }
+            }
+
+            if (s.dragging) {
+              // Hard-follow with slight spring lag (feels weighty, not teleport)
+              s.vx = (s.vx + (s.tx - s.x) * 0.52) * 0.68;
+              s.vy = (s.vy + (s.ty - s.y) * 0.52) * 0.68;
+            } else {
+              // Settle spring toward target
+              const dx = s.tx - s.x;
+              const dy = s.ty - s.y;
+              s.vx = (s.vx + dx * 0.20) * 0.70;
+              s.vy = (s.vy + dy * 0.20) * 0.70;
+            }
+
+            s.x += s.vx;
+            s.y += s.vy;
+
+            // Tilt based on horizontal velocity; scale up when held
+            const tilt  = clamp(s.vx * 2.4, -14, 14);
+            const scale = s.dragging ? 1.08 : 1;
+            s.el.style.left      = s.x + 'px';
+            s.el.style.top       = s.y + 'px';
+            s.el.style.transform = `rotate(${tilt}deg) scale(${scale})`;
+            s.el.style.boxShadow = s.dragging
+              ? `0 28px 48px color-mix(in oklab, var(--shadow) 90%, transparent)`
+              : `0 10px 0 color-mix(in oklab, var(--shadow) 35%, transparent)`;
+          });
+          requestAnimationFrame(socialSpring);
+        }
+        socialSpring();
+      });
+
+      // ── Bioluminescent ripple canvas ──────────────────────────────
+      // Fixed layer, CSS-masked so it emerges behind the Featured Works
+      // section and becomes fully visible at the footer.
+      // Tiny teal/mint particles bloom in clusters where the mouse moves —
+      // like disturbing bioluminescent plankton in dark water.
+      // Only renders in night mode (canvas cleared + skipped in day).
+      (function initRipples() {
+        const rc_el = document.getElementById('algae');
+        if (!rc_el) return;
+        const rc = rc_el.getContext('2d');
+        let rw = window.innerWidth, rh = window.innerHeight;
+
+        function resizeRipple() {
+          rw = window.innerWidth; rh = window.innerHeight;
+          rc_el.width = rw; rc_el.height = rh;
+        }
+        window.addEventListener('resize', resizeRipple);
+        resizeRipple();
+
+        // Live particle pool — icy blue/arctic palette: glacial, not tropical
+        const HUES = [[80,200,255],[110,185,255],[150,220,255],[60,175,240],[130,210,250]];
+        const MAX_P = 300;
+        const parts = [];
+        let lastSpawn = 0;
+
+        window.addEventListener('pointermove', (e) => {
+          if (body.getAttribute('data-theme') !== 'night') return;
+          const now = performance.now();
+          if (now - lastSpawn < 38) return;   // ~26Hz spawn rate
+          lastSpawn = now;
+          // Cluster of 5-9 particles at cursor position
+          const n = Math.floor(rand(5, 10));
+          for (let i = 0; i < n && parts.length < MAX_P; i++) {
+            const angle = rand(0, Math.PI * 2);
+            const spd   = rand(0.25, 1.8);
+            parts.push({
+              x:     e.clientX + rand(-10, 10),
+              y:     e.clientY + rand(-10, 10),
+              vx:    Math.cos(angle) * spd,
+              vy:    Math.sin(angle) * spd,
+              r:     rand(1.0, 2.8),
+              alpha: rand(0.28, 0.62),
+              decay: rand(0.05, 0.001),  // slower fade — particles linger ~3–5× longer
+              sway:  rand(-0.18, 0.18), // gentle angular drift per frame
+              hue:   HUES[Math.floor(Math.random() * HUES.length)],
+            });
+          }
+        });
+
+        function rippleFrame() {
+          requestAnimationFrame(rippleFrame);
+          if (body.getAttribute('data-theme') !== 'night') {
+            // Day mode: wipe canvas so no ghost particles remain
+            rc.clearRect(0, 0, rw, rh);
+            return;
+          }
+          // Clear each frame — particles fade via their own alpha decay
+          rc.clearRect(0, 0, rw, rh);
+
+          for (let i = parts.length - 1; i >= 0; i--) {
+            const p = parts[i];
+            p.x  += p.vx;
+            p.y  += p.vy;
+            p.vx += p.sway;
+            p.vy *= 0.994;   // very slight deceleration — organic drift
+            p.alpha -= p.decay;
+
+            if (p.alpha <= 0) { parts.splice(i, 1); continue; }
+
+            const [r, g, b] = p.hue;
+            // Soft glow halo
+            const g2 = rc.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 3.8);
+            g2.addColorStop(0, `rgba(${r},${g},${b},${p.alpha})`);
+            g2.addColorStop(1, `rgba(${r},${g},${b},0)`);
+            rc.beginPath();
+            rc.arc(p.x, p.y, p.r * 3.8, 0, Math.PI * 2);
+            rc.fillStyle = g2;
+            rc.fill();
+            // Crisp bright core
+            rc.beginPath();
+            rc.arc(p.x, p.y, p.r * 0.55, 0, Math.PI * 2);
+            rc.fillStyle = `rgba(${r},${g},${b},${Math.min(p.alpha * 1.9, 0.85)})`;
+            rc.fill();
+          }
+        }
+        rippleFrame();
+
+        // Scroll-based opacity: algae fades in only when the footer zone is visible.
+        // Starts appearing when the footer top enters 1.8×vh above viewport bottom,
+        // fully opaque when footer top is at 0.5×vh. Disappears in day mode.
+        const footerEl = document.getElementById('footer');
+        function updateAlgaeOpacity() {
+          if (body.getAttribute('data-theme') !== 'night' || !footerEl) {
+            rc_el.style.opacity = '0'; return;
+          }
+          const fTop = footerEl.getBoundingClientRect().top;
+          const vh   = window.innerHeight;
+          // t: 0 = not visible yet, 1 = fully in view
+          const t = clamp((vh * 1.8 - fTop) / (vh * 1.3), 0, 1);
+          rc_el.style.opacity = t.toFixed(3);
+        }
+        window.addEventListener('scroll', updateAlgaeOpacity, { passive: true });
+        // Re-check when theme switches
+        new MutationObserver(updateAlgaeOpacity).observe(body, { attributes: true, attributeFilter: ['data-theme'] });
+        updateAlgaeOpacity(); // run once on load
+      })();
+
+      // ── Hero canvas: blob shooting stars ──────────────────────────
+      // Night: blob-shaped characters arc across the hero section,
+      // leaving ghost trail blobs behind.
+      // Day: star PNG flies along the same paths (replaces ink lines).
+      (function initHeroStars() {
+        const hc = document.getElementById('heroStars');
+        if (!hc) return;
+        const hCtx = hc.getContext('2d');
+        let hw = 0, hh = 0;
+
+        const starImg = new Image();
+        starImg.src = 'star.png';
+
+        function resizeHero() {
+          hw = hc.offsetWidth || hc.parentElement.offsetWidth || 980;
+          hh = hc.offsetHeight || 280;
+          hc.width  = hw * devicePixelRatio;
+          hc.height = hh * devicePixelRatio;
+          // setTransform (not scale) so repeated resizes don't compound the DPR
+          hCtx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+        }
+        window.addEventListener('resize', resizeHero);
+        resizeHero();
+
+        const blobStars = [];
+        let nextBlobAt = performance.now() + rand(1200, 3000);
+        body.addEventListener('themeChanged', () => { nextBlobAt = performance.now() + rand(400, 1000); });
+
+        // Night-mode blob colour palettes: [inner-glow, mid, outer]
+        const PALETTES = [
+          ['rgba(130,200,255,0.90)', 'rgba(60,140,255,0.88)'],   // ice blue
+          ['rgba(255,200,80,0.92)',  'rgba(255,120,60,0.85)'],   // warm gold-orange
+          ['rgba(255,255,248,0.94)', 'rgba(180,220,255,0.85)'],  // pearl/white
+        ];
+
+        function spawnBlob() {
+          const goRight  = Math.random() < 0.5;
+          const angle    = goRight ? rand(0.22, 0.60) : rand(Math.PI - 0.60, Math.PI - 0.22);
+          const speed    = rand(3.5, 7.5);
+          const r        = rand(20, 36);
+          const palette  = PALETTES[Math.floor(Math.random() * PALETTES.length)];
+          const maxTrail = Math.floor(rand(2, 4));
+          blobStars.push({
+            x: goRight ? -r * 2.5 : hw + r * 2.5,
+            y: rand(r + 8, hh * 0.80),
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            r, angle, speed,
+            palette,
+            trail: [],        // [{x, y}] — newest appended last
+            maxTrail,
+            alpha: 0.0,
+            targetAlpha: rand(0.80, 1.0),
+          });
+        }
+
+        function drawBlob(ctx, x, y, r, facingAngle, alpha, palette) {
+          if (alpha <= 0.01) return;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(x, y);
+          ctx.rotate(facingAngle + Math.PI * 0.06); // slight downward tilt
+          ctx.scale(1, 0.74);  // vertical squash → blob feel
+
+          // Body gradient
+          const g = ctx.createRadialGradient(-r * 0.30, -r * 0.30, 0, 0, 0, r);
+          g.addColorStop(0, 'rgba(255,255,255,0.52)');
+          g.addColorStop(0.38, palette[0]);
+          g.addColorStop(1,    palette[1]);
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fillStyle = g;
+          ctx.fill();
+
+          // Edge highlight
+          ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+          ctx.lineWidth   = 0.7;
+          ctx.stroke();
+          ctx.restore();
+
+          // Eyes (only when large + opaque enough to be meaningful)
+          if (r >= 18 && alpha > 0.35) {
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.translate(x, y);
+            ctx.rotate(facingAngle + Math.PI * 0.06);
+            const ey  = r * 0.72;  // vertical scale applied, so eye y is in unscaled space
+            const ex  = r * 0.24;
+            const er  = r * 0.11;
+            const eg  = r * 0.20;
+            [[-ex, -r * 0.04], [ex, -r * 0.04]].forEach(([ox, oy]) => {
+              // Soft glow behind eye
+              const glow = ctx.createRadialGradient(ox, oy * 0.74, 0, ox, oy * 0.74, eg);
+              glow.addColorStop(0, 'rgba(255,255,255,0.30)');
+              glow.addColorStop(1, 'rgba(255,255,255,0)');
+              ctx.beginPath();
+              ctx.arc(ox, oy * 0.74, eg, 0, Math.PI * 2);
+              ctx.fillStyle = glow;
+              ctx.fill();
+              // Pupil
+              ctx.beginPath();
+              ctx.arc(ox, oy * 0.74, er, 0, Math.PI * 2);
+              ctx.fillStyle = 'rgba(6,8,18,0.90)';
+              ctx.fill();
+            });
+            ctx.restore();
+          }
+        }
+
+        function heroFrame(now) {
+          requestAnimationFrame(heroFrame);
+          const isNight = body.getAttribute('data-theme') === 'night';
+          hCtx.clearRect(0, 0, hw, hh);
+
+          // Spawn
+          if (now >= nextBlobAt) {
+            spawnBlob();
+            nextBlobAt = now + (isNight ? rand(2800, 7500) : rand(1800, 4200));
+          }
+
+          for (let i = blobStars.length - 1; i >= 0; i--) {
+            const b = blobStars[i];
+
+            // Record trail (store before moving so trail = recent past)
+            b.trail.push({ x: b.x, y: b.y });
+            if (b.trail.length > b.maxTrail) b.trail.shift();
+
+            b.x += b.vx;
+            b.y += b.vy;
+
+            // Bounce off top edge — reflect vy, update facing angle
+            if (b.y - b.r < 0) {
+              b.y  = b.r;
+              b.vy = Math.abs(b.vy);
+              b.angle = Math.atan2(b.vy, b.vx);
+            }
+            // Bounce off bottom edge
+            if (b.y + b.r > hh) {
+              b.y  = hh - b.r;
+              b.vy = -Math.abs(b.vy);
+              b.angle = Math.atan2(b.vy, b.vx);
+            }
+
+            // Fade in
+            if (b.alpha < b.targetAlpha) b.alpha = Math.min(b.alpha + 0.055, b.targetAlpha);
+
+            // Remove only when off LEFT or RIGHT sides (top/bottom bounce instead)
+            const offscreen = b.x < -b.r * 5 || b.x > hw + b.r * 5;
+            if (offscreen) {
+              b.alpha -= 0.06;
+              if (b.alpha <= 0) { blobStars.splice(i, 1); continue; }
+            }
+
+            if (isNight) {
+              // Night: full blob comets with very light ghost trail (1–2 faint ghosts)
+              const tLen = b.trail.length;
+              for (let j = 0; j < tLen; j++) {
+                const t = j / Math.max(tLen - 1, 1); // 0 = oldest, 1 = newest
+                const trailAlpha = t * b.alpha * 0.16;
+                const trailR     = b.r * (0.30 + t * 0.50);
+                drawBlob(hCtx, b.trail[j].x, b.trail[j].y, trailR, b.angle, trailAlpha, b.palette);
+              }
+              // Draw main blob head
+              drawBlob(hCtx, b.x, b.y, b.r, b.angle, b.alpha, b.palette);
+            } else {
+              // Day: star PNG at head + 1–2 faint copies along trail
+              const size = Math.max(32, b.r * 2.2);
+              const drawStarAt = (x, y, angle, alpha) => {
+                if (!starImg.width || !starImg.height) return;
+                hCtx.save();
+                hCtx.globalAlpha = alpha;
+                hCtx.translate(x, y);
+                hCtx.rotate(angle + Math.PI * 0.06);
+                hCtx.drawImage(starImg, -size / 2, -size / 2, size, size);
+                hCtx.restore();
+              };
+              const tLen = b.trail.length;
+              if (starImg.complete && starImg.naturalWidth) {
+                for (let j = 0; j < tLen; j++) {
+                  const t = j / Math.max(tLen - 1, 1);
+                  const trailAlpha = t * b.alpha * 0.18;
+                  if (trailAlpha > 0.05)
+                    drawStarAt(b.trail[j].x, b.trail[j].y, b.angle, trailAlpha);
+                }
+                drawStarAt(b.x, b.y, b.angle, Math.min(b.alpha * 0.95, 0.95));
+              } else if (tLen >= 2) {
+                const oldest = b.trail[0];
+                const newest = b.trail[tLen - 1];
+                hCtx.save();
+                hCtx.globalAlpha = Math.min(b.alpha * 0.9, 0.9);
+                hCtx.beginPath();
+                hCtx.moveTo(oldest.x, oldest.y);
+                hCtx.lineTo(newest.x, newest.y);
+                hCtx.lineCap = 'round';
+                hCtx.lineJoin = 'round';
+                hCtx.lineWidth = 2;
+                hCtx.strokeStyle = 'rgba(27, 43, 87, 0.65)';
+                hCtx.stroke();
+                hCtx.restore();
+              }
+            }
+          }
+        }
+        requestAnimationFrame(heroFrame);
+      })();
+
+      // ── Featured work strip: one transform per frame (smooth), scroll holds until 8th card in view ─
+      (function initFeaturedLoop() {
+        const grid = document.querySelector('.featuredGrid');
+        const scrollZone = document.querySelector('.featuredScrollZone');
+        if (!grid || !scrollZone) return;
+
+        const cards = [...grid.querySelectorAll('.featuredCard')];
+        if (!cards.length) return;
+
+        const n = cards.length;
+        const LOOP_WIDTH = Math.max(2800, n * 380);
+        const depths = [1, 2, 3];
+
+        const stripInner = document.createElement('div');
+        stripInner.className = 'featuredStripInner';
+        stripInner.style.width = LOOP_WIDTH + 'px';
+        stripInner.style.height = '240px';
+        grid.appendChild(stripInner);
+
+        const layouts = cards.map((card, i) => {
+          const depth = depths[i % depths.length];
+          const scale = depth === 1 ? 1.0 : depth === 2 ? 0.88 : 0.78;
+          const baseW = 340;
+          const baseH = depth === 1 ? 220 : 200;
+          const yOffset = depth === 1 ? -12 : depth === 2 ? 8 : 26;
+          const xFraction = i === 2 ? (i / n) - 0.035 : i / n;
+          return { depth, scale, width: baseW, height: baseH, yOffset, xFraction };
+        });
+
+        const slots = [];
+        cards.forEach((card, i) => {
+          const slot = document.createElement('div');
+          slot.className = 'featuredSlot';
+          const layout = layouts[i];
+          const cardX = layout.xFraction * LOOP_WIDTH;
+          slot.style.left = cardX + 'px';
+          slot.style.top = `calc(50% + ${layout.yOffset}px)`;
+          slot.style.width = layout.width + 'px';
+          slot.style.height = layout.height + 'px';
+          slot.style.transform = `translate(-50%, -50%) scale(${layout.scale})`;
+          slot.style.zIndex = layout.depth === 1 ? 30 : layout.depth === 2 ? 20 : 10;
+          stripInner.appendChild(slot);
+          slot.appendChild(card);
+          slots.push({ slot, layout });
+        });
+
+        let offset = 0;
+
+        function setStripOffset(val) {
+          offset = val;
+          stripInner.style.transform = `translate(-50%, -50%) translateX(${-offset}px)`;
+        }
+
+        let ticking = false;
+        let cachedZoneTop = 0;
+        let cachedZoneHeight = 0;
+
+        function updateOffsetFromScroll() {
+          const scrollY = window.scrollY ?? window.pageYOffset;
+          const progressRaw = Math.max(0, Math.min(1, (scrollY - cachedZoneTop) / cachedZoneHeight));
+          const viewportWidth = grid.clientWidth || 980;
+          const eighthCardX = (7 / n) * LOOP_WIDTH;
+          // Stop when 8th card is on screen with a bit of space from the right edge
+          const maxOffset = eighthCardX - (viewportWidth - 340 - 80);
+          // First 48% of zone: strip moves 0 → maxOffset. Last 52%: hold so 8th card stays visible.
+          const progress = progressRaw < 0.48 ? (progressRaw / 0.48) : 1;
+          const targetOffset = progress * Math.max(0, maxOffset);
+          setStripOffset(targetOffset);
+        }
+
+        function onScrollOrResize() {
+          if (!ticking) {
+            ticking = true;
+            requestAnimationFrame(() => {
+              const rect = scrollZone.getBoundingClientRect();
+              const scrollY = window.scrollY ?? window.pageYOffset;
+              cachedZoneTop = rect.top + scrollY;
+              cachedZoneHeight = scrollZone.offsetHeight;
+              updateOffsetFromScroll();
+              ticking = false;
+            });
+          }
+        }
+
+        window.addEventListener('scroll', onScrollOrResize, { passive: true });
+        window.addEventListener('resize', onScrollOrResize);
+        const rect0 = scrollZone.getBoundingClientRect();
+        cachedZoneTop = rect0.top + (window.scrollY ?? window.pageYOffset);
+        cachedZoneHeight = scrollZone.offsetHeight;
+        updateOffsetFromScroll();
+      })();
+
+      // ── Card pop ──────────────────────────────────────────────────
+      document.querySelectorAll('[data-pop]').forEach((card) => {
+        card.addEventListener('pointerdown', () => {
+          card.animate(
+            [
+              { transform: 'translateY(-10px) scale(1.02)' },
+              { transform: 'translateY(3px) scale(0.99)' },
+              { transform: 'translateY(-10px) scale(1.02)' },
+            ],
+            { duration: 240, easing: 'cubic-bezier(0.2,1.6,0.4,1)' }
+          );
+          blip(420, 0.04, 'triangle', 0.06);
+        });
+      });
+    </script>
+  </body>
+</html>

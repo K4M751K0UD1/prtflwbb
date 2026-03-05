@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mix Mode — Paper Ink (typography/print)</title>
+    <style>
+      :root {
+        /* Paper + ink palette */
+        --paper: #f4f0e8;
+        --paper2: #fbf8f2;
+        --ink: #1b2b57;
+        --ink2: rgba(27, 43, 87, 0.72);
+        --stroke: rgba(27, 43, 87, 0.22);
+        --shadow: rgba(17, 25, 55, 0.12);
+        --accent: #1b52d6;
+
+        --panel: rgba(244, 240, 232, 0.76);
+        --panel2: rgba(244, 240, 232, 0.60);
+        --shine: rgba(255, 255, 255, 0.25);
+        --noiseOpacity: 0.10;
+      }
+
+      /* Night (inkier / darker) */
+      [data-theme="night"] {
+        --paper: #0b1020;
+        --paper2: #0f1731;
+        --ink: rgba(235, 242, 255, 0.94);
+        --ink2: rgba(235, 242, 255, 0.76);
+        --stroke: rgba(235, 242, 255, 0.18);
+        --shadow: rgba(0, 0, 0, 0.42);
+        --accent: #a9c4ff;
+        --panel: rgba(255, 255, 255, 0.06);
+        --panel2: rgba(255, 255, 255, 0.05);
+        --shine: rgba(255, 255, 255, 0.20);
+        --noiseOpacity: 0.14;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(1200px 800px at 25% 20%, rgba(27, 82, 214, 0.08), transparent 60%),
+          radial-gradient(1000px 700px at 75% 30%, rgba(27, 43, 87, 0.05), transparent 58%),
+          linear-gradient(180deg, var(--paper2), var(--paper));
+        font-family: ui-serif, Georgia, "Times New Roman", Times, serif;
+        overflow-x: hidden;
+      }
+
+      canvas#fx {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        pointer-events: none;
+        z-index: 0;
+      }
+      .noise {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 1;
+        opacity: var(--noiseOpacity);
+        mix-blend-mode: multiply;
+        background-image:
+          url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="3" stitchTiles="stitch"/></filter><rect width="200" height="200" filter="url(%23n)" opacity="0.55"/></svg>');
+        background-size: 300px 300px;
+      }
+
+      .wrap {
+        position: relative;
+        z-index: 2;
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 34px 18px 110px;
+      }
+
+      /* printy header */
+      .top {
+        position: sticky;
+        top: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 14px 12px;
+        border-radius: 18px;
+        border: 1px solid var(--stroke);
+        background: var(--panel);
+        backdrop-filter: blur(12px);
+        box-shadow: 0 26px 120px var(--shadow);
+      }
+
+      .brand {
+        display: grid;
+        gap: 2px;
+        padding-left: 6px;
+      }
+      .brand .cap {
+        font-size: 12px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--ink2);
+      }
+      .brand .title {
+        font-size: 16px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-right: 6px;
+      }
+      .pill {
+        appearance: none;
+        border: 1px solid var(--stroke);
+        background: var(--panel2);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 10px 12px;
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+
+      /* Ornaments */
+      .orn {
+        width: 100%;
+        display: grid;
+        place-items: center;
+        margin: 14px 0 10px;
+        color: color-mix(in oklab, var(--ink) 75%, transparent);
+        opacity: 0.95;
+      }
+      .orn svg {
+        width: min(640px, 92vw);
+        height: 44px;
+      }
+
+      .hero {
+        margin-top: 18px;
+      }
+
+      .poster {
+        border-radius: 26px;
+        border: 1px solid var(--stroke);
+        background: var(--panel);
+        box-shadow: 0 30px 160px var(--shadow);
+        padding: 18px;
+        overflow: hidden;
+        position: relative;
+      }
+      .poster::before {
+        content: "";
+        position: absolute;
+        inset: -60px;
+        background:
+          radial-gradient(520px 260px at 18% 18%, rgba(255, 255, 255, 0.35), transparent 58%),
+          radial-gradient(520px 320px at 70% 70%, rgba(27, 82, 214, 0.08), transparent 62%);
+        filter: blur(20px);
+        opacity: 0.7;
+        z-index: 0;
+      }
+      .poster > * {
+        position: relative;
+        z-index: 1;
+      }
+
+      .big {
+        margin: 2px 0 4px;
+        font-size: clamp(44px, 7vw, 68px);
+        line-height: 0.98;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+
+      .subtitle {
+        margin: 0;
+        letter-spacing: 0.10em;
+        text-transform: uppercase;
+        color: var(--ink2);
+        font-size: 13px;
+      }
+
+      .cols {
+        margin-top: 14px;
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 14px;
+        align-items: start;
+      }
+      @media (max-width: 900px) {
+        .cols {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .box {
+        border-radius: 22px;
+        border: 1px solid var(--stroke);
+        background: rgba(255, 255, 255, 0.0);
+        padding: 14px;
+      }
+
+      .box h3 {
+        margin: 0 0 8px;
+        font-size: 14px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .box p {
+        margin: 0;
+        color: var(--ink2);
+        line-height: 1.6;
+        font-size: 14px;
+      }
+
+      .grid {
+        margin-top: 14px;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+      @media (max-width: 980px) {
+        .grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 640px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .card {
+        border-radius: 22px;
+        border: 1px solid var(--stroke);
+        background: var(--panel2);
+        padding: 14px;
+        box-shadow: 0 22px 110px var(--shadow);
+        position: relative;
+        overflow: hidden;
+        transform: translateY(0);
+        transition: transform 260ms ease;
+      }
+      .card:hover {
+        transform: translateY(-6px);
+      }
+      .card::after {
+        content: "";
+        position: absolute;
+        inset: -40px;
+        background: linear-gradient(115deg, transparent 35%, var(--shine), transparent 65%);
+        transform: translateX(-55%) translateY(-10%) rotate(8deg);
+        opacity: 0;
+        transition: opacity 240ms ease, transform 550ms ease;
+      }
+      .card:hover::after {
+        opacity: 1;
+        transform: translateX(45%) translateY(10%) rotate(8deg);
+      }
+
+      .k {
+        font-size: 12px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: color-mix(in oklab, var(--ink2) 92%, transparent);
+        font-weight: 650;
+      }
+      .card h4 {
+        margin: 8px 0 6px;
+        font-size: 18px;
+        letter-spacing: -0.01em;
+      }
+      .card p {
+        margin: 0;
+        color: var(--ink2);
+        line-height: 1.5;
+        font-size: 13px;
+      }
+
+      .hint {
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        z-index: 3;
+        border-radius: 18px;
+        padding: 10px 12px;
+        background: var(--panel);
+        border: 1px solid var(--stroke);
+        backdrop-filter: blur(10px);
+        color: var(--ink2);
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body data-theme="day">
+    <canvas id="fx"></canvas>
+    <div class="noise" aria-hidden="true"></div>
+
+    <div class="wrap">
+      <header class="top">
+        <div class="brand">
+          <div class="cap">Saluti da</div>
+          <div class="title">Your Portfolio</div>
+        </div>
+        <div class="right">
+          <button class="pill" data-target="#about">About</button>
+          <button class="pill" data-target="#projects">Projects</button>
+          <button class="pill" data-target="#contact">Contact</button>
+          <button class="pill" id="toggle">Toggle · Day</button>
+        </div>
+      </header>
+
+      <div class="orn" aria-hidden="true">
+        <svg viewBox="0 0 800 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M50 30c60 0 60-18 120-18s60 18 120 18 60-18 120-18 60 18 120 18 60-18 120-18 60 18 120 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <path d="M70 30c10-8 22-12 34-12-8 10-8 14 0 24-12 0-24-4-34-12Z" fill="currentColor" opacity=".25"/>
+          <path d="M730 30c-10-8-22-12-34-12 8 10 8 14 0 24 12 0 24-4 34-12Z" fill="currentColor" opacity=".25"/>
+          <circle cx="400" cy="30" r="6" stroke="currentColor" stroke-width="2"/>
+          <circle cx="400" cy="30" r="2" fill="currentColor"/>
+        </svg>
+      </div>
+
+      <section class="hero" id="about">
+        <div class="poster">
+          <p class="subtitle">Città Magica · playful systems · crafted light</p>
+          <h2 class="big">Torino</h2>
+          <p class="subtitle" style="margin-top: 6px">(Paper ink iteration — typography first)</p>
+
+          <div class="cols">
+            <div class="box">
+              <h3>Idea</h3>
+              <p>
+                Simple inputs, expressive feedback. Flat shapes for clarity — then layered print details
+                (grain, ornament, light sweep). This version is calmer; the “playful” version adds more bounce.
+              </p>
+            </div>
+            <div class="box">
+              <h3>How it feels</h3>
+              <p>
+                Like a printed poster you can touch. Mouse movement leaves subtle ink traces. Day/Night changes
+                the page like flipping a paper to a darker ink wash.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="projects" style="margin-top: 16px">
+        <div class="grid">
+          <article class="card">
+            <div class="k">Feedback</div>
+            <h4>Ink Trail</h4>
+            <p>Quietly traces your movement — a “drawing program” feeling.</p>
+          </article>
+          <article class="card">
+            <div class="k">Material</div>
+            <h4>Glass Shine</h4>
+            <p>Controlled highlight sweep, like light over print varnish.</p>
+          </article>
+          <article class="card">
+            <div class="k">Cohesion</div>
+            <h4>Ornament System</h4>
+            <p>Repeating motifs create order (maximal detail without chaos).</p>
+          </article>
+          <article class="card">
+            <div class="k">Rhythm</div>
+            <h4>Command UI</h4>
+            <p>Navigation as “commands” — but styled as a poster index.</p>
+          </article>
+          <article class="card">
+            <div class="k">Palette</div>
+            <h4>Blue Ink</h4>
+            <p>One ink color anchors everything; details live in opacity + texture.</p>
+          </article>
+          <article class="card">
+            <div class="k">Night</div>
+            <h4>Meteor Mood</h4>
+            <p>Night mode adds a faint drift so it stays alive but calm.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="contact" style="margin-top: 16px">
+        <div class="poster">
+          <p class="subtitle">Contact</p>
+          <h3 style="margin: 6px 0 0; letter-spacing: 0.10em; text-transform: uppercase">Wish you were here</h3>
+          <p class="subtitle" style="margin-top: 10px">Email · links · socials</p>
+        </div>
+      </section>
+    </div>
+
+    <div class="hint">Paper Ink · subtle ink trail · hover shine · toggle day/night</div>
+
+    <script>
+      const body = document.body;
+      const toggle = document.getElementById('toggle');
+
+      document.querySelectorAll('[data-target]').forEach((b) => {
+        b.addEventListener('click', () => {
+          document.querySelector(b.dataset.target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+
+      toggle.addEventListener('click', () => {
+        const isNight = body.getAttribute('data-theme') === 'night';
+        body.setAttribute('data-theme', isNight ? 'day' : 'night');
+        toggle.textContent = isNight ? 'Toggle · Day' : 'Toggle · Night';
+      });
+
+      // Canvas: ink trail (day) + faint drift (night)
+      const canvas = document.getElementById('fx');
+      const ctx = canvas.getContext('2d');
+      const s = {
+        w: 0,
+        h: 0,
+        last: null,
+        pressed: false,
+        parts: [],
+        t: 0,
+      };
+      const rand = (min, max) => Math.random() * (max - min) + min;
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        s.w = canvas.width;
+        s.h = canvas.height;
+        seed();
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function seed() {
+        const n = Math.floor((s.w * s.h) / 68000);
+        s.parts = new Array(n).fill(0).map(() => ({
+          x: rand(0, s.w),
+          y: rand(0, s.h),
+          r: rand(0.6, 1.7),
+          vx: rand(-0.08, 0.08),
+          vy: rand(0.04, 0.16),
+          a: rand(0.03, 0.12),
+        }));
+      }
+
+      window.addEventListener('pointerdown', () => (s.pressed = true));
+      window.addEventListener('pointerup', () => (s.pressed = false));
+      window.addEventListener('pointerleave', () => (s.last = null));
+
+      window.addEventListener('pointermove', (e) => {
+        if (!s.last) {
+          s.last = { x: e.clientX, y: e.clientY };
+          return;
+        }
+        const isNight = body.getAttribute('data-theme') === 'night';
+        const j = isNight ? 0.35 : 0.75;
+        const jx = (Math.random() - 0.5) * j;
+        const jy = (Math.random() - 0.5) * j;
+
+        ctx.beginPath();
+        ctx.moveTo(s.last.x, s.last.y);
+        ctx.lineTo(e.clientX + jx, e.clientY + jy);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = s.pressed ? (isNight ? 2.8 : 3.0) : (isNight ? 1.2 : 1.5);
+        ctx.strokeStyle = isNight
+          ? (s.pressed ? 'rgba(235,242,255,0.18)' : 'rgba(235,242,255,0.10)')
+          : (s.pressed ? 'rgba(27,43,87,0.22)' : 'rgba(27,43,87,0.12)');
+        ctx.stroke();
+        s.last = { x: e.clientX, y: e.clientY };
+      });
+
+      function fade() {
+        const isNight = body.getAttribute('data-theme') === 'night';
+        const a = isNight ? 0.010 : 0.018;
+        ctx.fillStyle = isNight ? `rgba(11, 16, 32, ${a})` : `rgba(244, 240, 232, ${a})`;
+        ctx.fillRect(0, 0, s.w, s.h);
+        requestAnimationFrame(fade);
+      }
+      fade();
+
+      function drift(t) {
+        s.t = t * 0.001;
+        if (body.getAttribute('data-theme') === 'night') {
+          for (const p of s.parts) {
+            p.x += p.vx;
+            p.y += p.vy;
+            if (p.y > s.h + 20) {
+              p.y = -20;
+              p.x = rand(0, s.w);
+            }
+            if (p.x < -20) p.x = s.w + 20;
+            if (p.x > s.w + 20) p.x = -20;
+
+            const tw = 0.65 + 0.35 * Math.sin(s.t * 0.9 + p.x * 0.01 + p.y * 0.02);
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r * tw, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(180, 205, 255, ${p.a})`;
+            ctx.fill();
+          }
+        }
+        requestAnimationFrame(drift);
+      }
+      requestAnimationFrame(drift);
+    </script>
+  </body>
+</html>

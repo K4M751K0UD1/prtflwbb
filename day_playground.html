@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Day Playground — LocoRoco/Patapon-ish prototype</title>
+    <style>
+      :root {
+        --bg: #fbf7ff;
+        --ink: #14121a;
+        --muted: rgba(20, 18, 26, 0.65);
+        --card: #ffffff;
+        --shadow: rgba(20, 18, 26, 0.12);
+        --a: #2f7bff;
+        --b: #ff3d6a;
+        --c: #ffd13b;
+        --outline: rgba(20, 18, 26, 0.14);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        background: radial-gradient(1200px 800px at 20% 10%, rgba(47, 123, 255, 0.09), transparent 60%),
+          radial-gradient(900px 700px at 80% 20%, rgba(255, 61, 106, 0.08), transparent 55%),
+          radial-gradient(900px 700px at 40% 90%, rgba(255, 209, 59, 0.10), transparent 55%),
+          var(--bg);
+        color: var(--ink);
+        font-family: ui-rounded, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+        overflow-x: hidden;
+      }
+
+      /* Canvas layer */
+      canvas#ink {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .wrap {
+        position: relative;
+        z-index: 2;
+        max-width: 1060px;
+        margin: 0 auto;
+        padding: 28px 18px 90px;
+      }
+
+      /* Patapon-ish nav */
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        position: sticky;
+        top: 0;
+        padding: 14px 10px;
+        backdrop-filter: blur(10px);
+        background: rgba(251, 247, 255, 0.58);
+        border: 1px solid rgba(20, 18, 26, 0.06);
+        border-radius: 18px;
+        box-shadow: 0 16px 50px rgba(20, 18, 26, 0.06);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-left: 6px;
+      }
+      .mark {
+        width: 42px;
+        height: 42px;
+        border-radius: 18px;
+        background: linear-gradient(135deg, rgba(47, 123, 255, 1), rgba(255, 61, 106, 1));
+        box-shadow: 0 10px 0 rgba(20, 18, 26, 0.08);
+        transform: rotate(-6deg);
+        border: 2px solid rgba(20, 18, 26, 0.25);
+      }
+      .brand h1 {
+        margin: 0;
+        font-size: 16px;
+        letter-spacing: 0.02em;
+      }
+      .brand span {
+        display: block;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .cmds {
+        display: flex;
+        gap: 10px;
+        padding-right: 6px;
+      }
+
+      .cmd {
+        appearance: none;
+        border: 1px solid rgba(20, 18, 26, 0.12);
+        background: rgba(255, 255, 255, 0.72);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 10px 12px;
+        font-weight: 750;
+        letter-spacing: 0.06em;
+        font-size: 12px;
+        cursor: pointer;
+        user-select: none;
+        transform: translateY(0);
+        box-shadow: 0 10px 0 rgba(20, 18, 26, 0.08);
+        transition: transform 140ms cubic-bezier(0.2, 1.6, 0.4, 1), box-shadow 140ms cubic-bezier(0.2, 1.6, 0.4, 1);
+      }
+      .cmd:active {
+        transform: translateY(6px) scale(0.99);
+        box-shadow: 0 4px 0 rgba(20, 18, 26, 0.08);
+      }
+      .cmd[data-k="PATA"] {
+        outline: 2px solid rgba(47, 123, 255, 0.20);
+      }
+      .cmd[data-k="PON"] {
+        outline: 2px solid rgba(255, 61, 106, 0.18);
+      }
+      .cmd[data-k="DON"] {
+        outline: 2px solid rgba(255, 209, 59, 0.24);
+      }
+
+      /* marching animation triggered by JS */
+      @keyframes march {
+        0% {
+          transform: translateY(0) rotate(-2deg);
+        }
+        30% {
+          transform: translateY(-6px) rotate(2deg);
+        }
+        60% {
+          transform: translateY(0) rotate(-2deg);
+        }
+        100% {
+          transform: translateY(0) rotate(0);
+        }
+      }
+      .cmd.march {
+        animation: march 240ms cubic-bezier(0.2, 1.6, 0.4, 1);
+      }
+
+      /* Hero */
+      .hero {
+        margin-top: 26px;
+        display: grid;
+        grid-template-columns: 1.2fr 0.8fr;
+        gap: 18px;
+        align-items: stretch;
+      }
+      @media (max-width: 880px) {
+        .hero {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .panel {
+        background: rgba(255, 255, 255, 0.74);
+        border: 1px solid rgba(20, 18, 26, 0.10);
+        border-radius: 26px;
+        box-shadow: 0 20px 90px rgba(20, 18, 26, 0.07);
+        padding: 18px;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .panel::before {
+        content: "";
+        position: absolute;
+        inset: -80px;
+        background:
+          radial-gradient(280px 180px at 30% 35%, rgba(47, 123, 255, 0.16), transparent 60%),
+          radial-gradient(280px 220px at 70% 60%, rgba(255, 61, 106, 0.14), transparent 60%),
+          radial-gradient(260px 200px at 55% 20%, rgba(255, 209, 59, 0.20), transparent 55%);
+        filter: blur(18px);
+        z-index: 0;
+      }
+
+      .panel > * {
+        position: relative;
+        z-index: 1;
+      }
+
+      .title {
+        margin: 6px 0 4px;
+        font-size: 46px;
+        line-height: 1.05;
+        letter-spacing: -0.03em;
+      }
+      .sub {
+        margin: 0;
+        color: var(--muted);
+        font-size: 15px;
+        max-width: 60ch;
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .chip {
+        border-radius: 999px;
+        padding: 8px 10px;
+        background: rgba(255, 255, 255, 0.8);
+        border: 1px solid rgba(20, 18, 26, 0.12);
+        font-size: 12px;
+        color: rgba(20, 18, 26, 0.75);
+      }
+
+      /* Projects */
+      .grid {
+        margin-top: 18px;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+      @media (max-width: 980px) {
+        .grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 640px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .card {
+        background: rgba(255, 255, 255, 0.78);
+        border: 1px solid rgba(20, 18, 26, 0.10);
+        border-radius: 24px;
+        padding: 14px;
+        box-shadow: 0 18px 60px rgba(20, 18, 26, 0.08);
+        transform: translateY(0) scale(1);
+        transition: transform 220ms cubic-bezier(0.2, 1.6, 0.4, 1);
+        position: relative;
+        overflow: hidden;
+        cursor: pointer;
+      }
+      .card:hover {
+        transform: translateY(-8px) scale(1.02);
+      }
+
+      .card .k {
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        font-size: 12px;
+        color: rgba(20, 18, 26, 0.55);
+      }
+      .card h3 {
+        margin: 8px 0 6px;
+        font-size: 18px;
+        letter-spacing: -0.02em;
+      }
+      .card p {
+        margin: 0;
+        color: rgba(20, 18, 26, 0.68);
+        font-size: 13px;
+        line-height: 1.4;
+      }
+
+      .bubble {
+        position: absolute;
+        width: 180px;
+        height: 180px;
+        border-radius: 50%;
+        filter: blur(0px);
+        opacity: 0.65;
+        z-index: 0;
+        border: 2px solid rgba(20, 18, 26, 0.14);
+      }
+      .bubble.one {
+        background: rgba(47, 123, 255, 0.16);
+        left: -70px;
+        top: -80px;
+      }
+      .bubble.two {
+        background: rgba(255, 61, 106, 0.14);
+        right: -90px;
+        bottom: -110px;
+      }
+      .bubble.three {
+        background: rgba(255, 209, 59, 0.18);
+        left: 30%;
+        bottom: -120px;
+      }
+
+      /* Blob mascot */
+      .blob {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        width: 120px;
+        height: 120px;
+        margin-left: -60px;
+        margin-top: -60px;
+        z-index: 1;
+        pointer-events: none;
+        filter: drop-shadow(0 20px 18px rgba(20, 18, 26, 0.18));
+      }
+      .blob .shape {
+        width: 100%;
+        height: 100%;
+        border-radius: 46% 54% 52% 48% / 45% 45% 55% 55%;
+        background: linear-gradient(135deg, rgba(47, 123, 255, 1), rgba(255, 61, 106, 0.92));
+        border: 2px solid rgba(20, 18, 26, 0.20);
+        position: relative;
+        overflow: hidden;
+      }
+      .blob .shine {
+        position: absolute;
+        inset: -40px;
+        background: radial-gradient(220px 160px at 25% 25%, rgba(255, 255, 255, 0.65), transparent 55%);
+        opacity: 0.55;
+      }
+      .blob .eyes {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 64px;
+        height: 24px;
+        transform: translate(-50%, -40%);
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .eye {
+        width: 14px;
+        height: 14px;
+        border-radius: 999px;
+        background: rgba(20, 18, 26, 0.85);
+        box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.45);
+      }
+
+      .hint {
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        z-index: 3;
+        background: rgba(255, 255, 255, 0.74);
+        border: 1px solid rgba(20, 18, 26, 0.12);
+        border-radius: 16px;
+        padding: 10px 12px;
+        font-size: 12px;
+        color: rgba(20, 18, 26, 0.72);
+        box-shadow: 0 18px 70px rgba(20, 18, 26, 0.10);
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="ink"></canvas>
+
+    <div class="blob" aria-hidden="true">
+      <div class="shape">
+        <div class="shine"></div>
+        <div class="eyes">
+          <div class="eye"></div>
+          <div class="eye"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <header class="top">
+        <div class="brand">
+          <div class="mark"></div>
+          <div>
+            <h1>Your Name</h1>
+            <span>Day Playground prototype</span>
+          </div>
+        </div>
+
+        <div class="cmds" role="navigation" aria-label="Commands">
+          <button class="cmd" data-k="PATA" data-target="#about">PATA</button>
+          <button class="cmd" data-k="PON" data-target="#projects">PON</button>
+          <button class="cmd" data-k="DON" data-target="#contact">DON</button>
+        </div>
+      </header>
+
+      <section class="hero" id="about">
+        <div class="panel">
+          <h2 class="title">Playful, simple, instantly responsive.</h2>
+          <p class="sub">
+            This is a vibe prototype: bold silhouettes + springy micro-interactions + “feel-it” feedback.
+            (Mouse moves leave a soft ink trail. Buttons march.)
+          </p>
+          <div class="chips" aria-label="Keywords">
+            <div class="chip">graphic clarity</div>
+            <div class="chip">bouncy physics</div>
+            <div class="chip">rhythm UI</div>
+            <div class="chip">toy-like controls</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="bubble one"></div>
+          <div class="bubble two"></div>
+          <div class="bubble three"></div>
+          <h3 style="margin: 4px 0 10px; letter-spacing: -0.02em">Mini rules</h3>
+          <p class="sub" style="margin-top: 0">
+            1) UI stays readable.
+            <br />2) Every interaction has “squish”.
+            <br />3) Rhythm gives structure to chaos.
+          </p>
+        </div>
+      </section>
+
+      <section id="projects" style="margin-top: 22px">
+        <h3 style="margin: 0 0 10px; letter-spacing: -0.02em">Projects</h3>
+        <div class="grid">
+          <article class="card" data-pop>
+            <div class="k">CREATIVE CODING</div>
+            <h3>Ink Trails</h3>
+            <p>Analogue cursor traces that make the page feel alive.</p>
+          </article>
+          <article class="card" data-pop>
+            <div class="k">UI SYSTEM</div>
+            <h3>Command Navigation</h3>
+            <p>Simple inputs used in expressive ways (Patapon-ish).</p>
+          </article>
+          <article class="card" data-pop>
+            <div class="k">VISUAL STYLE</div>
+            <h3>Bold Silhouettes</h3>
+            <p>Max feedback, minimal confusion.</p>
+          </article>
+          <article class="card" data-pop>
+            <div class="k">MOTION</div>
+            <h3>Squash & Stretch</h3>
+            <p>Everything feels soft and tactile.</p>
+          </article>
+          <article class="card" data-pop>
+            <div class="k">AUDIO (OPTIONAL)</div>
+            <h3>Tick/Tap Rhythm</h3>
+            <p>Micro-sounds as feedback, always with a mute.</p>
+          </article>
+          <article class="card" data-pop>
+            <div class="k">WORLD</div>
+            <h3>Little Islands</h3>
+            <p>Cards feel like objects in a playful environment.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="contact" style="margin-top: 26px">
+        <div class="panel">
+          <h3 style="margin: 0 0 8px">Contact</h3>
+          <p class="sub">A calm ending after the playful motion. (This panel can be a “safe zone”.)</p>
+          <div style="display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap">
+            <button class="cmd" data-k="MAIL" style="outline: none">EMAIL</button>
+            <button class="cmd" data-k="LINK" style="outline: none">LINKS</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="hint">Move your mouse → ink trail · click commands → march</div>
+
+    <script>
+      // ---------- helpers ----------
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+      // ---------- ink trail canvas ----------
+      const canvas = document.getElementById('ink');
+      const ctx = canvas.getContext('2d');
+
+      const state = {
+        w: 0,
+        h: 0,
+        last: null,
+        pressed: false,
+      };
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        state.w = canvas.width;
+        state.h = canvas.height;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function fade() {
+        // slow fade = stays longer
+        ctx.fillStyle = 'rgba(251, 247, 255, 0.02)';
+        ctx.fillRect(0, 0, state.w, state.h);
+        requestAnimationFrame(fade);
+      }
+      fade();
+
+      window.addEventListener('pointerdown', () => (state.pressed = true));
+      window.addEventListener('pointerup', () => (state.pressed = false));
+      window.addEventListener('pointerleave', () => (state.last = null));
+
+      window.addEventListener('pointermove', (e) => {
+        const x = e.clientX;
+        const y = e.clientY;
+        if (!state.last) {
+          state.last = { x, y };
+          return;
+        }
+
+        // a tiny jitter makes it feel a bit more analogue
+        const jx = (Math.random() - 0.5) * 0.8;
+        const jy = (Math.random() - 0.5) * 0.8;
+
+        ctx.beginPath();
+        ctx.moveTo(state.last.x, state.last.y);
+        ctx.lineTo(x + jx, y + jy);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = state.pressed ? 3.2 : 1.6;
+        ctx.strokeStyle = state.pressed ? 'rgba(20,18,26,0.28)' : 'rgba(20,18,26,0.12)';
+        ctx.stroke();
+
+        state.last = { x, y };
+      });
+
+      // ---------- blob mascot spring follow ----------
+      const blob = document.querySelector('.blob');
+      const blobShape = document.querySelector('.blob .shape');
+      const blobPos = {
+        x: window.innerWidth * 0.6,
+        y: window.innerHeight * 0.55,
+        vx: 0,
+        vy: 0,
+        tx: window.innerWidth * 0.6,
+        ty: window.innerHeight * 0.55,
+      };
+
+      window.addEventListener('pointermove', (e) => {
+        blobPos.tx = e.clientX;
+        blobPos.ty = e.clientY;
+      });
+
+      function tick() {
+        const dx = blobPos.tx - blobPos.x;
+        const dy = blobPos.ty - blobPos.y;
+
+        // spring constants
+        const k = 0.06;
+        const damping = 0.82;
+
+        blobPos.vx = (blobPos.vx + dx * k) * damping;
+        blobPos.vy = (blobPos.vy + dy * k) * damping;
+        blobPos.x += blobPos.vx;
+        blobPos.y += blobPos.vy;
+
+        // squash based on speed
+        const speed = Math.hypot(blobPos.vx, blobPos.vy);
+        const s = clamp(speed / 20, 0, 1);
+        const scaleX = 1 + s * 0.20;
+        const scaleY = 1 - s * 0.14;
+        const rot = clamp(blobPos.vx / 18, -0.22, 0.22);
+
+        blob.style.transform = `translate(${blobPos.x - 60}px, ${blobPos.y - 60}px)`;
+        blobShape.style.transform = `rotate(${rot}rad) scale(${scaleX}, ${scaleY})`;
+
+        requestAnimationFrame(tick);
+      }
+      tick();
+
+      // ---------- command nav “march” + tiny tick sound ----------
+      let audioOn = false;
+      let audioCtx = null;
+
+      function blip(freq = 220, dur = 0.04) {
+        if (!audioOn) return;
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const t0 = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'triangle';
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(0.08, t0 + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start(t0);
+        o.stop(t0 + dur);
+      }
+
+      // First interaction enables audio (browser policy)
+      window.addEventListener(
+        'pointerdown',
+        () => {
+          audioOn = true;
+        },
+        { once: true }
+      );
+
+      document.querySelectorAll('.cmd').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          btn.classList.remove('march');
+          void btn.offsetWidth; // restart animation
+          btn.classList.add('march');
+
+          const k = btn.dataset.k || '';
+          if (k === 'PATA') blip(240);
+          else if (k === 'PON') blip(320);
+          else if (k === 'DON') blip(180);
+          else blip(260);
+
+          const target = btn.dataset.target;
+          if (target) {
+            document.querySelector(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+      });
+
+      // cards pop
+      document.querySelectorAll('[data-pop]').forEach((card) => {
+        card.addEventListener('pointerdown', () => {
+          card.animate(
+            [
+              { transform: 'translateY(-6px) scale(1.02)' },
+              { transform: 'translateY(2px) scale(0.99)' },
+              { transform: 'translateY(-6px) scale(1.02)' },
+            ],
+            { duration: 240, easing: 'cubic-bezier(0.2,1.6,0.4,1)' }
+          );
+          blip(420, 0.03);
+        });
+      });
+    </script>
+  </body>
+</html>
